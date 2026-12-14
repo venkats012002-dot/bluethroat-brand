@@ -1,0 +1,63 @@
+/* Bluethroat social kit: shared pieces. Load assets/css/tokens.css first.
+   Each template is one fixed-size canvas (.s) with its own @page size and layout in its <style> block.
+   The language: a dark ground, a curated vertical-line raster, Instrument Serif display, Geist Mono for
+   everything else, 1px #2E2E2E rule lines that cross at the corners, and the white lockup. Nothing else. */
+
+html, body { margin: 0; padding: 0; background: #0A0A0A; }
+body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+.s { position: relative; overflow: hidden; background: var(--bt-ground); color: var(--bt-ink);
+  font-family: var(--bt-mono); -webkit-font-smoothing: antialiased; --i: 32px; }
+.s *, .s *::before, .s *::after { box-sizing: border-box; }
+
+/* rule frame: four full-bleed 1px lines, --i in from each edge (they cross, like crop marks) */
+.s-r { position: absolute; z-index: 4; background: var(--bt-rule); }
+.s-r--t { left: 0; right: 0; top: var(--i); height: 1px; }
+.s-r--b { left: 0; right: 0; bottom: var(--i); height: 1px; }
+.s-r--l { top: 0; bottom: 0; left: var(--i); width: 1px; }
+.s-r--r { top: 0; bottom: 0; right: var(--i); width: 1px; }
+
+/* imagery: an <img> filling a clipping box. Opacity is the only treatment: no overlays, no gradients. */
+.s-media { position: absolute; overflow: hidden; z-index: 0; }
+.s-media--frame { inset: var(--i); }                  /* clipped at the rules, like the deck */
+.s-media--bleed { inset: 0; }
+.s-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.s-mirror { transform: scaleX(-1); }
+
+/* logo: inline SVG paths, white, currentColor */
+.s-logo { position: absolute; z-index: 3; display: block; color: var(--bt-ink); fill: currentColor; }
+
+/* type */
+.s-display { position: absolute; z-index: 3; margin: 0; font: 400 var(--fs, 96px)/1.1 var(--bt-serif);
+  color: var(--bt-ink-display); text-wrap: balance; }
+.s-text { position: absolute; z-index: 3; margin: 0; font: 600 var(--fs, 22px)/1.45 var(--bt-mono);
+  color: var(--bt-ink-intro); letter-spacing: -0.02em; }
+.s-body { margin: 0; font: 500 var(--fs, 26px)/1.5 var(--bt-mono); color: var(--bt-ink-intro); letter-spacing: -0.02em; }
+
+/* a text block in normal flow (title, then dek): children stack instead of being placed one by one */
+.s-flow { position: absolute; z-index: 3; display: flex; flex-direction: column; }
+.s-flow > * { position: static; }
+
+/* cells: solid boxes that sit on the rule grid (header rows, bands) */
+.s-cell { position: absolute; z-index: 3; border: 1px solid var(--bt-rule); background: var(--bt-ground); }
+
+/* severity band: the severity colour at 30% alpha (dark), #FAFAFA bold uppercase label. Never colour text. */
+.s-sev { position: absolute; z-index: 3; display: flex; align-items: center; justify-content: space-between;
+  font: 700 var(--fs, 24px)/1 var(--bt-mono); color: #FAFAFA; text-transform: uppercase; letter-spacing: 0.02em; }
+.s-sev[data-sev="critical"] { background: rgb(101 0 0 / .3); }   /* #650000 */
+.s-sev[data-sev="high"]     { background: rgb(192 0 0 / .3); }   /* #C00000 */
+.s-sev[data-sev="medium"]   { background: rgb(255 157 0 / .3); } /* #FF9D00 */
+.s-sev[data-sev="low"]      { background: rgb(255 222 33 / .3); }/* #FFDE21 */
+.s-sev[data-sev="info"]     { background: rgb(125 125 125 / .3); }/* #7D7D7D */
+/* the solid stripe at the band's left edge (live finding rows use a solid 16px stripe) */
+.s-sev::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 16px; }
+.s-sev[data-sev="critical"]::before { background: #650000; }
+.s-sev[data-sev="high"]::before { background: #C00000; }
+.s-sev[data-sev="medium"]::before { background: #FF9D00; }
+.s-sev[data-sev="low"]::before { background: #FFDE21; }
+.s-sev[data-sev="info"]::before { background: #7D7D7D; }
+
+/* a partner logo slot: a plain wordmark stands in until the partner's white SVG (40px tall) goes in */
+.s-partner { position: absolute; z-index: 3; display: flex; align-items: center; height: 40px;
+  font: 700 26px/1 var(--bt-mono); color: var(--bt-ink); letter-spacing: -0.03em; white-space: nowrap; }
+.s-partner svg, .s-partner img { height: 40px; width: auto; display: block; }

@@ -1,0 +1,112 @@
+/* Bluethroat Labs, design tokens.
+   The source of truth is the live site (bluethroatlabs.com production CSS, audited 2026-12-13), with the designer's
+   Figma (file MI9JmAfPE4aMjQTe8JElCa) filling the gaps. Dark is the default theme; light is opt-in with
+   [data-theme="light"] or .light on any ancestor (usually <html>).
+   Everything is greys. White is the only accent. Severity colours are for findings only. */
+
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/instrument-serif.woff2) format('woff2'); }
+@font-face { font-family: 'Geist Mono'; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/geist-mono.woff2) format('woff2'); }
+
+:root, [data-theme="dark"], .dark {
+  color-scheme: dark;
+
+  /* ---- grounds and surfaces ---- */
+  --bt-ground: #0A0A0A;        /* page ground ("Primary - Dark") */
+  --bt-panel: #191919;         /* section-header bar, hero box, footer strip, CTA box, label cells */
+  --bt-raised: #121212;        /* open accordion row, info cell */
+  --bt-head: #1F1F1F;          /* code-block head, table head, tag chips (decks) */
+  --bt-fill: #292929;          /* inline code, active docs item, icon-cell hover */
+  --bt-hover: #191919;         /* hover fill on rows, cards, tabs, pagination */
+  --bt-rule: #2E2E2E;          /* every 1px line */
+  --bt-rule-strong: #454545;   /* row-arrow cell border, rare */
+
+  /* ---- ink, strongest to faintest ---- */
+  --bt-ink: #FAFAFA;           /* headlines, nav, strong text ("Primary - Light") */
+  --bt-ink-display: #F2F2F2;   /* serif display on imagery; stays light in both themes */
+  --bt-ink-title: #E6E6E6;     /* card titles */
+  --bt-ink-body: #CACACA;      /* article body, story / lead copy */
+  --bt-ink-intro: #A9A9A9;     /* section intros, meta, footer links */
+  --bt-ink-card: #8F8F8F;      /* card body, roles, testimonial quote */
+  --bt-ink-chip: #7D7D7D;      /* chip text */
+  --bt-ink-faint: #454545;     /* counters ("1/2"), rails */
+  --bt-ink-ui: #A1A1A1;        /* muted UI: inactive tabs, placeholders */
+  --bt-nav-rest: rgb(250 250 250 / .7);   /* nav and footer links at rest: foreground at 70% */
+
+  /* ---- actions ---- */
+  --bt-btn-bg: #E6E6E6;        /* primary button */
+  --bt-btn-ink: #292929;
+  --bt-btn-bg-hover: #FAFAFA;
+  --bt-btn2-bg: #0A0A0A;       /* secondary button: ground fill + rule border */
+  --bt-btn2-ink: #E6E6E6;
+  --bt-btn2-bg-hover: #292929;
+  --bt-invert-bg: #FAFAFA;     /* nav CTA hover: instant full inversion */
+  --bt-invert-ink: #0A0A0A;
+
+  /* ---- imagery ---- */
+  --bt-hero-img-opacity: .5;   /* hero raster over #191919 */
+  --bt-cta-img-opacity: .2;
+}
+
+[data-theme="light"], .light {
+  color-scheme: light;
+  --bt-ground: #FAFAFA;
+  --bt-panel: #F2F2F2;
+  --bt-raised: #F6F6F6;
+  --bt-head: #EBEBEB;
+  --bt-fill: #E6E6E6;
+  --bt-hover: #F2F2F2;
+  --bt-rule: #A9A9A9;          /* light mode rules are #A9A9A9, not #2E2E2E */
+  --bt-rule-strong: #7D7D7D;
+
+  --bt-ink: #0A0A0A;
+  --bt-ink-display: #F2F2F2;   /* display type still sits on dark imagery in light mode */
+  --bt-ink-title: #292929;
+  --bt-ink-body: #454545;
+  --bt-ink-intro: #454545;
+  --bt-ink-card: #666666;
+  --bt-ink-chip: #2E2E2E;
+  --bt-ink-faint: #666666;
+  --bt-ink-ui: #737373;
+  --bt-nav-rest: rgb(10 10 10 / .7);
+
+  --bt-btn-bg: #292929;
+  --bt-btn-ink: #E6E6E6;
+  --bt-btn-bg-hover: #0A0A0A;
+  --bt-btn2-bg: #FAFAFA;
+  --bt-btn2-ink: #1F1F1F;
+  --bt-btn2-bg-hover: #E6E6E6;
+  --bt-invert-bg: #0A0A0A;
+  --bt-invert-ink: #FAFAFA;
+
+  --bt-cta-img-opacity: .4;
+}
+
+:root {
+  /* ---- severity: fixed hex, never themed, never decoration ---- */
+  --bt-sev-critical: #650000;
+  --bt-sev-high: #C00000;
+  --bt-sev-medium: #FF9D00;
+  --bt-sev-low: #FFDE21;
+  --bt-sev-info: #7D7D7D;      /* Informational / Note: grey, so it never reads as a severity colour */
+  --bt-sev-band-dark: .3;      /* finding header band: severity at 30% alpha in dark, 80% in light, text #FAFAFA */
+  --bt-sev-band-light: .8;
+
+  /* ---- type ---- */
+  --bt-serif: 'Instrument Serif', 'Times New Roman', serif;          /* display only, always weight 400 */
+  --bt-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace; /* everything else */
+  --bt-devanagari: 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Devanagari Sangam MN', sans-serif;
+
+  /* ---- layout (web) ---- */
+  --bt-frame: 1280px;          /* page frame incl. its 1px side rules; content is 1278. 1536px at >=1536 */
+  --bt-frame-xl: 1536px;
+  --bt-pad: 48px;              /* cell padding desktop; 16px on phones */
+  --bt-pad-phone: 16px;
+  --bt-section-gap: 72px;      /* between sections */
+  --bt-nav-h: 74px;            /* 72 + top and bottom rules; phones 50 */
+  --bt-bar-h: 64px;            /* section-header bar incl. rules */
+  --bt-cell: 72px;             /* icon cells, block-cell CTAs */
+
+  /* ---- motion ---- */
+  --bt-ease: cubic-bezier(.4, 0, .2, 1);
+  --bt-fast: 150ms;            /* the only eased hovers; most hovers are instant inversions */
+}

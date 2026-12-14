@@ -1,0 +1,143 @@
+/* Bluethroat flowchart kit. 1920x1080, dark, built on assets/css/tokens.css (load that first).
+   Source: the designer's Figma flowchart (4482:12851, 960x540) at 2x, with the deck's rule-line frame.
+
+   Layering: groups (backgrounds) < connector overlay (SVG) < nodes < edge labels.
+   Every box is absolutely positioned in canvas pixels (left/top/width/height inline), so a box's numbers are
+   exactly where it sits on the 1920x1080 canvas. Nothing is nested inside a group. */
+
+/* ---------------------------------------------------------------- flowchart tokens (dark only) */
+.bt-canvas {
+  --fc-ground: var(--bt-ground);        /* #0A0A0A */
+  --fc-rule: var(--bt-rule);            /* #2E2E2E frame lines */
+  --fc-group: var(--bt-panel);          /* #191919 group container fill */
+  --fc-group-line: var(--bt-rule);      /* #2E2E2E */
+  --fc-node: var(--bt-fill);            /* #292929 step / default node */
+  --fc-node-line: var(--bt-rule-strong);/* #454545 node border (Figma) */
+  --fc-node-ink: var(--bt-ink);         /* #FAFAFA node title */
+  --fc-node-sub: var(--bt-ink-intro);   /* #A9A9A9 node note */
+  --fc-icon: var(--bt-ink-title);       /* #E6E6E6 icons in nodes */
+  --fc-tile: var(--bt-head);            /* #1F1F1F step-number tile, stack rows */
+  --fc-emph: var(--bt-ink-title);       /* #E6E6E6 emphasised node fill (the flow's result) */
+  --fc-emph-ink: var(--bt-ground);      /* #0A0A0A */
+  --fc-muted-line: var(--bt-rule);      /* #2E2E2E muted node border, no fill */
+  --fc-muted-ink: var(--bt-ink-chip);   /* #7D7D7D */
+  --fc-edge: #666666;                   /* arrows: deck group-line grey; Figma's #454545 vanishes on #191919 */
+  --fc-edge-muted: var(--bt-rule-strong);/* #454545 secondary / optional paths */
+  --fc-edge-w: 2px;                     /* = 1px at the Figma 960 size */
+  --fc-label: var(--bt-ink-intro);      /* #A9A9A9 edge labels */
+
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--fc-ground);
+  color: var(--fc-node-ink);
+  font-family: var(--bt-mono);
+  -webkit-font-smoothing: antialiased;
+}
+.bt-canvas *, .bt-canvas *::before, .bt-canvas *::after { box-sizing: border-box; }
+
+/* ---------------------------------------------------------------- page: exact size, prints as one page */
+@page { size: 1920px 1080px; margin: 0; }
+html, body { margin: 0; padding: 0; background: #0A0A0A; }
+body { width: 1920px; height: 1080px; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+/* ---------------------------------------------------------------- the deck's rule-line frame */
+/* Four full-bleed 1px lines 48px in from each edge; they cross at the corners like crop marks. */
+.bt-rule { position: absolute; background: var(--fc-rule); z-index: 0; }
+.bt-rule--top    { left: 0; right: 0; top: 48px; height: 1px; }
+.bt-rule--bottom { left: 0; right: 0; top: 1031px; height: 1px; }
+.bt-rule--left   { top: 0; bottom: 0; left: 48px; width: 1px; }
+.bt-rule--right  { top: 0; bottom: 0; left: 1871px; width: 1px; }
+
+/* footer in the bottom margin strip (1032-1080): lockup left, document name right */
+.bt-foot-logo { position: absolute; left: 68px; top: 1046px; width: 124px; height: 20px; color: var(--bt-ink); }
+.bt-foot-name { position: absolute; right: 72px; top: 1043px; font: 600 16px/26px var(--bt-mono); color: var(--bt-ink-intro); }
+/* optional figure number in the top-right corner square (1872-1920 x 0-48), like a deck page number */
+.bt-corner-num { position: absolute; left: 1872px; top: 0; width: 48px; height: 48px; display: grid; place-items: center;
+  font: 400 24px/1 var(--bt-serif); color: var(--bt-ink); }
+
+/* ---------------------------------------------------------------- header (optional) */
+.bt-title { position: absolute; left: 96px; top: 88px; margin: 0; font: 400 64px/1.3 var(--bt-serif);
+  color: var(--bt-ink-display); text-transform: capitalize; white-space: nowrap; }
+.bt-sub { position: absolute; left: 96px; top: 182px; margin: 0; font: 600 20px/32px var(--bt-mono);
+  color: var(--bt-ink-intro); letter-spacing: -0.02em; }
+
+/* ---------------------------------------------------------------- groups (swim-lane containers) */
+.bt-group { position: absolute; background: var(--fc-group); border: 1px solid var(--fc-group-line); z-index: 0; }
+.bt-group__title { position: absolute; left: 31px; top: 23px; margin: 0; font: 400 36px/1.3 var(--bt-serif);
+  color: var(--bt-ink); white-space: nowrap; }
+.bt-group__note { position: absolute; left: 31px; right: 31px; bottom: 23px; margin: 0; font: 500 16px/24px var(--bt-mono);
+  color: var(--bt-ink-card); letter-spacing: -0.02em; }
+.bt-group--plain { background: none; }                       /* outline only */
+
+/* ---------------------------------------------------------------- nodes */
+/* Content starts 72px down (under the number tile / icon row), so titles line up across a row of steps. */
+.bt-node { position: absolute; z-index: 2; background: var(--fc-node); border: 1px solid var(--fc-node-line);
+  color: var(--fc-node-ink); padding: 72px 20px 20px; display: flex; flex-direction: column; justify-content: flex-start; }
+.bt-node__title { margin: 0; font: 600 20px/28px var(--bt-mono); letter-spacing: -0.02em; }
+.bt-node__note { margin: 6px 0 0; font: 500 16px/24px var(--bt-mono); color: var(--fc-node-sub); letter-spacing: -0.02em; }
+.bt-node__icon { position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; color: var(--fc-icon); }
+.bt-node__icon svg, .bt-icon { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* step number: a #1F1F1F tile flush in the top-left corner, Instrument Serif numerals (poster numeral tiles) */
+.bt-node__num { position: absolute; top: -1px; left: -1px; width: 48px; height: 48px; display: grid; place-items: center;
+  background: var(--fc-tile); border: 1px solid var(--fc-node-line); font: 400 26px/1 var(--bt-serif); color: var(--bt-ink); }
+
+/* compact row node: icon then label on one line (sources, agents, small steps) */
+.bt-node--row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 20px; }
+.bt-node--row .bt-node__icon { position: static; width: 24px; height: 24px; flex: none; }
+.bt-node--row .bt-node__title { font-size: 18px; line-height: 26px; }
+
+/* emphasised: the flow's result. A full inversion, like the primary button. Use once per diagram. */
+.bt-node--emph { background: var(--fc-emph); border-color: var(--fc-emph); color: var(--fc-emph-ink); }
+.bt-node--emph .bt-node__note { color: #454545; }
+.bt-node--emph .bt-node__icon { color: var(--fc-emph-ink); }
+
+/* muted: out of the main path (dropped, optional, not in scope). Outline only, grey ink. */
+.bt-node--muted { background: var(--fc-ground); border-color: var(--fc-muted-line); color: var(--fc-muted-ink); }
+.bt-node--muted .bt-node__icon, .bt-node--muted .bt-node__note { color: var(--fc-muted-ink); }
+
+/* ---------------------------------------------------------------- stacked group ("council"): a node made of rows */
+.bt-stack { position: absolute; z-index: 2; background: var(--fc-node); border: 1px solid var(--fc-node-line);
+  display: flex; flex-direction: column; }
+.bt-stack__head { position: relative; flex: 1; padding: 72px 20px 20px; display: flex; flex-direction: column; justify-content: flex-start; }
+.bt-stack__row { height: 48px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+  background: var(--fc-tile); border-top: 1px solid var(--fc-node-line);
+  font: 500 16px/24px var(--bt-mono); color: var(--bt-ink-body); letter-spacing: -0.02em; }
+.bt-stack__row small { font: inherit; color: var(--fc-muted-ink); }
+
+/* ---------------------------------------------------------------- joint: an invisible point where edges merge */
+.bt-joint { position: absolute; width: 0; height: 0; }
+
+/* ---------------------------------------------------------------- band (memory / legend strip) */
+.bt-band { position: absolute; z-index: 2; display: flex; align-items: stretch; background: var(--fc-ground);
+  border: 1px solid var(--fc-group-line); }
+.bt-band__label { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 32px; background: var(--fc-group);
+  border-right: 1px solid var(--fc-group-line); font: 600 18px/26px var(--bt-mono); text-transform: uppercase;
+  color: var(--bt-ink); letter-spacing: -0.02em; }
+.bt-band__label .bt-icon { width: 24px; height: 24px; color: var(--fc-icon); }
+.bt-band__text { flex: 1; display: flex; align-items: center; gap: 16px; padding: 0 32px;
+  font: 600 20px/28px var(--bt-mono); color: var(--bt-ink-title); letter-spacing: -0.02em; }
+.bt-band__text span { color: var(--bt-ink-intro); font-weight: 500; }
+
+/* ---------------------------------------------------------------- legend */
+.bt-legend { position: absolute; z-index: 2; display: grid; grid-template-columns: repeat(var(--cols, 3), auto);
+  column-gap: 32px; row-gap: 14px; font: 500 16px/24px var(--bt-mono); color: var(--bt-ink-intro); letter-spacing: -0.02em; }
+.bt-legend__item { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.bt-legend__swatch { width: 24px; height: 16px; flex: none; background: var(--fc-node); border: 1px solid var(--fc-node-line); }
+.bt-legend__swatch--emph { background: var(--fc-emph); border-color: var(--fc-emph); }
+.bt-legend__swatch--muted { background: var(--fc-ground); border-color: var(--fc-muted-line); }
+.bt-legend__swatch--group { background: var(--fc-group); border-color: var(--fc-group-line); }
+.bt-legend svg { width: 40px; height: 16px; flex: none; overflow: visible; }
+
+/* ---------------------------------------------------------------- connectors (SVG overlay) */
+.bt-edges { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 1; overflow: visible; pointer-events: none; }
+.bt-edge { fill: none; stroke: var(--fc-edge); stroke-width: var(--fc-edge-w); stroke-linecap: butt; stroke-linejoin: miter; }
+.bt-edge--muted { stroke: var(--fc-edge-muted); }
+.bt-edge--dashed { stroke-dasharray: 5 5; }                   /* Figma drop-lines; dashed edges are not trimmed */
+#bt-head path { fill: var(--fc-edge); }
+#bt-head-muted path { fill: var(--fc-edge-muted); }
+
+.bt-edge-label { position: absolute; z-index: 3; margin: 0; font: 500 16px/22px var(--bt-mono); color: var(--fc-label);
+  letter-spacing: -0.02em; white-space: pre; text-align: center; }

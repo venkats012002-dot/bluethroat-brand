@@ -1,0 +1,244 @@
+/* Bluethroat Labs, A4 security report.
+   True A4 (210 x 297mm = 595.28 x 841.89pt), laid out in pt. 1 Figma unit = 2pt.
+   Sources: the designer's Figma report (A4-4 to A4-17) and the founder's report builder (cover,
+   stripe, closing page). Guide: references/reports.md. Used by report.html and advisory.html.
+
+   Deliberate deviations from Figma (designer can revert):
+   - body 10.5/18pt (Figma 12/24) and section headings 16pt (Figma 24pt), for A4 reading;
+   - code 9/16pt weight 500 (Figma 10/20 SemiBold), never soft-wrapped;
+   - #DDDDDD code border folded into the #E6E6E6 shell. */
+
+@import url("../../assets/css/tokens.css");
+
+/* ---------- report tokens (light page) ---------- */
+.report {
+  --rp-paper: var(--bt-ground);        /* #FAFAFA */
+  --rp-rule: var(--bt-rule);           /* #A9A9A9 frame rules, table rules */
+  --rp-shell: var(--bt-fill);          /* #E6E6E6 code / table shell, caption bar */
+  --rp-well: var(--bt-panel);          /* #F2F2F2 code area, table body, tiles */
+  --rp-ink-head: #191919;              /* headings, page numbers (Figma "13") */
+  --rp-ink-strong: var(--bt-ink-title);/* #292929 run-in labels, captions, table heads */
+  --rp-ink: var(--bt-ink-body);        /* #454545 body */
+  --rp-ink-meta: var(--bt-ink-card);   /* #666666 small labels */
+  --rp-ink-faint: var(--bt-rule-strong);/* #7D7D7D language label */
+  --rp-bar: #191919;                   /* closing-page boilerplate bar */
+  --rp-display: var(--bt-ink-display); /* #F2F2F2 serif on rasters */
+  --rp-logo: var(--bt-ink);            /* #0A0A0A dark lockup */
+
+  --rp-inset: 48pt;                    /* rule lines from each edge */
+  --rp-line: 1px;                      /* frame rules. 1px, not 1pt: a 1pt (1.33px) line anchored to the
+                                          right or bottom edge straddles two device pixels and prints at
+                                          1.5pt while left and top print at 0.75pt. 1px prints 0.75pt on all four. */
+  --rp-pad: 32pt;                      /* rule to text: column x 80 -> 515pt */
+  --rp-body: 500 10.5pt/18pt var(--bt-mono);
+  --rp-code: 500 9pt/16pt var(--bt-mono);
+  --rp-track: -0.02em;                 /* mono headings and labels */
+}
+
+/* ---------- print setup ---------- */
+@page { size: A4; margin: 0; }
+html, body { margin: 0; padding: 0; }
+.report, .report * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.report { background: var(--rp-paper); font: var(--rp-body); color: var(--rp-ink); font-variant-ligatures: none; counter-reset: rp-page; }
+/* Zero-specificity reset, so component margins below always win. */
+:where(.report) :where(h1, h2, h3, p, ol, ul, figure, pre, dl, dd) { margin: 0; padding: 0; }
+
+/* Screen preview: pages stacked on a dark desk. Print: one .page per sheet, no gaps. */
+@media screen {
+  body.report { background: var(--rp-bar); padding: 32px 0; }
+  .page { margin: 0 auto 32px; }
+}
+
+/* ---------- the page ---------- */
+.page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: var(--rp-paper);
+  break-after: page;
+  page-break-after: always;
+  break-inside: avoid;
+  counter-increment: rp-page;
+}
+.page:last-child { break-after: auto; page-break-after: auto; }
+
+/* Four full-bleed hairlines, 48pt in. They cross at the corners like crop marks and sit over
+   bands and images, so they double as their edges. See --rp-line for why they are 1px. */
+.rule { position: absolute; z-index: 10; background: var(--rp-rule); pointer-events: none; }
+.rule.t { top: var(--rp-inset); left: 0; right: 0; height: var(--rp-line); }
+.rule.b { bottom: var(--rp-inset); left: 0; right: 0; height: var(--rp-line); }
+.rule.l { left: var(--rp-inset); top: 0; bottom: 0; width: var(--rp-line); }
+.rule.r { right: var(--rp-inset); top: 0; bottom: 0; width: var(--rp-line); }
+
+/* Page number: Instrument Serif 24pt in the top-right corner square, two digits.
+   Leave <div class="pno"></div> empty and a CSS counter numbers the pages 01, 02 … in order, so adding,
+   moving or deleting a page never needs renumbering. Text typed inside a .pno overrides the counter. */
+.pno {
+  position: absolute; top: 0; right: 0; width: var(--rp-inset); height: var(--rp-inset);
+  display: flex; align-items: center; justify-content: center; padding-top: 3pt;
+  font: 400 24pt/1 var(--bt-serif); color: var(--rp-ink-head);
+}
+.pno:empty::before { content: counter(rp-page, decimal-leading-zero); }
+
+/* Dark lockup, 99 x 16pt, centred in the bottom strip. */
+.foot { position: absolute; left: 50%; bottom: 16pt; width: 99pt; height: 16pt; margin-left: -49.5pt; color: var(--rp-logo); }
+.foot svg { display: block; width: 100%; height: 100%; }
+
+/* The box inside the rules. Bands and meta strips run edge to edge in it; text sits in .col. */
+.frame { position: absolute; top: var(--rp-inset); right: var(--rp-inset); bottom: var(--rp-inset); left: var(--rp-inset); display: flex; flex-direction: column; overflow: hidden; }
+.col { flex: 1; padding: var(--rp-pad); overflow: hidden; }
+.col > :first-child { margin-top: 0 !important; }
+
+/* ---------- raster bands ---------- */
+.band { position: relative; flex: none; overflow: hidden; background: #0A0A0A; }
+/* A band that opens the frame starts 1px lower, under the top rule: Chrome rounds the image's
+   clip outward, and flush at the frame top about 0.1pt of dark band printed above the rule. */
+.frame > .band:first-child { margin-top: var(--rp-line); }
+.band > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.band-cover { height: 272pt; }       /* report cover (report-builder proportion) */
+.band-finding { height: 148pt; }     /* finding opener (Figma A4-16: 249.5 x 74) */
+.band-title {
+  position: absolute; left: var(--rp-pad); right: 40pt;
+  font: 400 32pt/1.15 var(--bt-serif); color: var(--rp-display); margin: 0; text-wrap: balance;
+}
+.band-cover .band-title { bottom: 28pt; }
+.band-finding .band-title { top: 28pt; }
+
+/* Severity stripe: 6pt, solid, down the band's right edge. Never text, never decoration. */
+.stripe { position: absolute; top: 0; right: 0; bottom: 0; width: 6pt; background: var(--sev); }
+
+/* ---------- severity ---------- */
+.sev-critical { --sev: var(--bt-sev-critical); }
+.sev-high     { --sev: var(--bt-sev-high); }
+.sev-medium   { --sev: var(--bt-sev-medium); }
+.sev-low      { --sev: var(--bt-sev-low); }
+.sev-info     { --sev: var(--bt-sev-info); }
+/* Inline marker: solid square in the severity colour, then the word in ink. */
+.sev { display: inline-flex; align-items: center; gap: 6pt; white-space: nowrap; }
+.sev::before { content: ""; flex: none; width: 7pt; height: 7pt; background: var(--sev); }
+
+/* ---------- meta strip (cover, finding opener) ---------- */
+.meta { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--rp-paper); border-bottom: 1pt solid var(--rp-rule); }
+.meta.cols-4 { grid-template-columns: 0.9fr 0.9fr 0.9fr 1.5fr; }
+.meta > div { padding: 10pt 16pt 11pt; border-left: 1pt solid var(--rp-rule); min-width: 0; }
+.meta > div:nth-child(3n+1) { border-left: 0; padding-left: var(--rp-pad); }
+.meta.cols-4 > div { border-left: 1pt solid var(--rp-rule); }
+.meta.cols-4 > div:first-child { border-left: 0; padding-left: var(--rp-pad); }
+.meta > div:nth-child(n+4) { border-top: 1pt solid var(--rp-rule); }
+.meta.cols-4 > div { border-top: 0; }
+.meta dt, .label {
+  font: 600 7.5pt/12pt var(--bt-mono); letter-spacing: var(--rp-track); text-transform: uppercase; color: var(--rp-ink-meta);
+}
+.meta dd { margin-top: 3pt; font: 600 10pt/15pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink-head); overflow-wrap: anywhere; }
+/* Long values wrap onto a second line instead of being cut off. Keep values short (one or two lines);
+   the cover's text budget shrinks by 15pt for every extra line in the meta strip. */
+
+/* ---------- text ---------- */
+.col h2 {
+  margin: 36pt 0 12pt; font: 600 16pt/24pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink-head);
+  break-after: avoid;
+}
+.col h3 { margin: 22pt 0 6pt; font: 600 10.5pt/18pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink-head); }
+.col p { margin: 0 0 12pt; }
+.col p:last-child { margin-bottom: 0; }
+.col strong, .runin { font-weight: 600; color: var(--rp-ink-strong); }
+.col code { font: inherit; font-weight: 500; color: var(--rp-ink-strong); background: var(--rp-shell); padding: 0 2pt; }
+.col a { color: inherit; text-decoration: none; }
+.col .lead-sev { font-weight: 600; color: var(--rp-ink-head); }  /* "The severity is assessed as High." */
+
+/* Numbered sub-points: colon labels, body below. The counter runs on across pages:
+   continue a list on the next page with <ol class="points" start="3">. */
+.points { list-style: none; margin: 0 0 12pt; }
+.points > li { position: relative; padding-left: 22pt; }
+.points > li + li { margin-top: 14pt; }
+.points > li::before { content: counter(list-item) "."; position: absolute; left: 0; top: 0; font: 600 10.5pt/18pt var(--bt-mono); color: var(--rp-ink-head); }
+.points .pl { font-weight: 600; letter-spacing: var(--rp-track); color: var(--rp-ink-head); margin: 0 0 4pt; }
+
+/* Bullets: small square, never a disc. */
+.bullets { list-style: none; margin: 0 0 12pt; }
+.bullets > li { position: relative; padding-left: 16pt; }
+.bullets > li + li { margin-top: 4pt; }
+.bullets > li::before { content: ""; position: absolute; left: 2pt; top: 7pt; width: 4pt; height: 4pt; background: var(--rp-ink-faint); }
+
+/* ---------- code block ---------- */
+.code { margin: 0 0 12pt; border: 1pt solid var(--rp-shell); background: var(--rp-shell); break-inside: avoid; }
+.code + .code { margin-top: 12pt; }
+.code figcaption { display: flex; gap: 16pt; align-items: baseline; padding: 6pt 12pt 6pt; font: 700 9pt/16pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink-strong); }
+.code figcaption .cap { flex: 1; }
+.code figcaption .lang { flex: none; font-weight: 600; color: var(--rp-ink-faint); letter-spacing: 0; }
+.code pre {
+  margin: 0; padding: 10pt 12pt 11pt; background: var(--rp-well);
+  font: var(--rp-code); color: var(--rp-ink); white-space: pre; overflow: hidden; tab-size: 4;
+}
+/* Code that crosses a page break. The part that runs off a page (.runs-on, last block on its page)
+   keeps its caption; its well continues down to the bottom rule. The next page opens with .cont:
+   the same shell, no caption bar, its well rising from the top rule. The code itself keeps the
+   normal text positions; only the grey well bridges the margin, so the block reads as cut by the page. */
+.code.runs-on, .code.cont { position: relative; }
+.code.runs-on { margin-bottom: 0; border-bottom: 0; }
+.code.runs-on::after, .code.cont::before {
+  content: ""; position: absolute; left: -1pt; right: -1pt; height: 200pt;
+  background: var(--rp-well); border: 1pt solid var(--rp-shell); border-width: 0 1pt;
+}
+.code.runs-on::after { top: 100%; }
+.code.cont { margin-top: 0; border-top: 0; }
+.code.cont::before { bottom: 100%; }
+
+/* ---------- data tables (findings, comparison, definitions) ---------- */
+.table { width: 100%; margin: 0 0 12pt; border-collapse: collapse; border: 1pt solid var(--rp-shell); background: var(--rp-well); font: 500 9pt/14pt var(--bt-mono); color: var(--rp-ink); break-inside: avoid; }
+.table:has(colgroup) { table-layout: fixed; }  /* give column widths with <colgroup> */
+.table th { background: var(--rp-shell); padding: 7pt 10pt 7pt; text-align: left; vertical-align: bottom; font-weight: 700; letter-spacing: var(--rp-track); color: var(--rp-ink-strong); }
+.table td { padding: 7pt 10pt; vertical-align: top; border-top: 1pt solid var(--rp-shell); }
+.table td + td, .table th + th { border-left: 1pt solid var(--rp-shell); }
+.table .id { font-weight: 600; color: var(--rp-ink-head); white-space: nowrap; }
+.table .nowrap { white-space: nowrap; }
+.table .c { text-align: center; }
+.table td.mid { vertical-align: middle; }
+
+/* Check / cross marks (comparison table). Present = light box + check; missing = dark box + cross,
+   so the gap reads without colour. The word stays in the cell for copy and screen readers. */
+.mark { display: inline-flex; width: 13pt; height: 13pt; align-items: center; justify-content: center; vertical-align: middle; border: 1pt solid var(--rp-rule); background: var(--rp-paper); color: var(--rp-ink); }
+.mark svg { width: 9pt; height: 9pt; display: block; }
+.mark.no { background: var(--rp-ink-head); border-color: var(--rp-ink-head); color: var(--rp-paper); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- severity count strip (executive summary) ---------- */
+.counts { display: grid; grid-template-columns: repeat(5, 1fr); margin: 4pt 0 0; border: 1pt solid var(--rp-rule); }
+.counts > div { padding: 8pt 10pt 9pt; }
+.counts > div + div { border-left: 1pt solid var(--rp-rule); }
+.counts .n { display: block; font: 400 28pt/30pt var(--bt-serif); color: var(--rp-ink-head); }
+.counts .sev { font: 600 8pt/12pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink); }
+.counts .zero .n { color: var(--bt-rule); }
+
+/* ---------- definition rows (scope, references) ---------- */
+.rows { margin: 0 0 12pt; border-top: 1pt solid var(--rp-rule); }
+.rows > div { display: grid; grid-template-columns: 120pt 1fr; gap: 16pt; padding: 7pt 0 8pt; border-bottom: 1pt solid var(--rp-rule); }
+.rows dt { font: 600 9pt/16pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink-head); }
+.rows dd { font: 500 9pt/16pt var(--bt-mono); color: var(--rp-ink); }
+
+/* ---------- callout ---------- */
+.callout { display: grid; grid-template-columns: 36pt 1fr; margin: 0 0 12pt; border: 1pt solid var(--rp-rule); background: var(--rp-well); break-inside: avoid; }
+.callout .ic { display: flex; justify-content: center; padding-top: 11pt; border-right: 1pt solid var(--rp-rule); color: var(--rp-ink-head); }
+.callout .ic svg { width: 13pt; height: 13pt; }
+.callout .tx { padding: 9pt 14pt 10pt; }
+.callout .tx p { margin: 0; }
+
+/* lucide icons: 24 grid, stroke 2, round caps and joins */
+.lu { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- closing page ---------- */
+.band-close { height: 172pt; }
+.band-close > img { transform: scaleX(-1); }          /* wheel on the right, as on the Figma back page */
+.band-close .lockup { position: absolute; left: 50%; top: 50%; width: 237.6pt; height: 38.4pt; margin: -19.2pt 0 0 -118.8pt; color: var(--bt-ink-display); }
+.band-close .lockup svg { display: block; width: 100%; height: 100%; }
+.boiler { flex: none; background: var(--rp-bar); color: var(--rp-display); padding: 24pt 40pt 25pt; text-align: center; font: 600 10.5pt/17pt var(--bt-mono); letter-spacing: var(--rp-track); }
+.spacer { flex: 1; }
+.connect { flex: none; margin-bottom: 96pt; }
+.connect h2 { margin: 0; padding: 11pt 0 12pt; border-top: 1pt solid var(--rp-rule); border-bottom: 1pt solid var(--rp-rule); text-align: center; font: 600 12pt/18pt var(--bt-mono); letter-spacing: var(--rp-track); text-transform: uppercase; color: var(--rp-ink-strong); }
+.connect ul { list-style: none; margin: 0; padding: 0; }
+.connect li { display: grid; grid-template-columns: 40pt 112pt 1fr; align-items: center; height: 40pt; border-bottom: 1pt solid var(--rp-rule); }
+.connect .tile { height: 100%; display: flex; align-items: center; justify-content: center; background: var(--rp-well); border-right: 1pt solid var(--rp-rule); color: var(--rp-ink); }
+.connect .tile svg { width: 14pt; height: 14pt; }
+.connect .name { padding-left: 16pt; font: 600 9pt/14pt var(--bt-mono); letter-spacing: var(--rp-track); text-transform: uppercase; color: var(--rp-ink-meta); }
+.connect a { padding-right: var(--rp-pad); text-align: right; font: 600 10.5pt/16pt var(--bt-mono); letter-spacing: var(--rp-track); color: var(--rp-ink-head); text-decoration: none; }

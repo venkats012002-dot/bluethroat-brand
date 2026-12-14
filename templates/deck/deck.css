@@ -1,0 +1,406 @@
+/* Bluethroat Labs: deck system.
+   Slides are 1600×900, twice the designer's 800×450 Figma deck ("Citrea Security Briefing",
+   file MI9JmAfPE4aMjQTe8JElCa, frame 4482:13801). Every Figma value here is doubled.
+   The guide is references/decks.md. Start a working copy with: node scripts/new.mjs deck <dest-dir>
+   Dark only. Greys only; white is the accent; severity colours mean severity and nothing else. */
+
+@import url("../../assets/css/tokens.css");
+
+/* Instrument Serif Italic (OFL), used only for the italic asides on bullet cards. */
+@font-face {
+  font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap;
+  src: url(../../assets/fonts/instrument-serif-italic.ttf) format('truetype');
+}
+
+/* ------------------------------------------------------------------ deck variables */
+.deck {
+  --deck-name: "Bluethroat Labs";        /* set once per deck: <main class="deck" style='--deck-name:"…"'> */
+
+  --rule: var(--bt-rule);                /* #2E2E2E: the four rules, card borders */
+  --group: #666666;                      /* a container that groups cards; the small mapping arrows */
+  --tile: var(--bt-head);                /* #1F1F1F: chips, tags, table heads, icon and numeral tiles */
+  --raised: var(--bt-panel);             /* #191919: rows, the tagline box, the tally strip */
+  --ring: var(--bt-raised);              /* #121212: inside of a timeline dot */
+  --ink-strong: var(--bt-ink);           /* #FAFAFA: page number, chip text, logo, severity band text */
+  --ink-display: var(--bt-ink-display);  /* #F2F2F2: serif display */
+  --ink-title: var(--bt-ink-title);      /* #E6E6E6: card titles, row consequences */
+  --ink-sub: var(--bt-ink-intro);        /* #A9A9A9: subtitles, eyebrows, footer name, timeline labels */
+  --ink-body: var(--bt-ink-card);        /* #8F8F8F: body, bullets, icons, pull lines */
+  --ink-icon: var(--bt-ink-chip);        /* #7D7D7D: row-tile icons */
+  --track: var(--bt-ink-intro);          /* timeline track (Figma #AAAAAA, snapped to #A9A9A9) */
+
+  counter-reset: slide;
+}
+.deck, .deck *, .deck *::before, .deck *::after { box-sizing: border-box; }
+
+/* ------------------------------------------------------------------ screen and print */
+html, body { margin: 0; }
+@media screen {
+  /* Slides stacked on a grey cutting mat, each scaled to fit the window (deck.html sets --fit). */
+  body { background: var(--bt-head); padding: 32px 0; }
+  .deck { display: flex; flex-direction: column; align-items: center; gap: 32px; }
+  .slide { zoom: var(--fit, 1); }
+}
+@page { size: 1600px 900px; margin: 0; }
+@media print {
+  html, body { background: var(--bt-ground); }
+  .deck { display: block; }
+  .slide { break-after: page; break-inside: avoid; }
+  .slide:last-child { break-after: auto; }
+}
+
+/* ------------------------------------------------------------------ the slide */
+.slide {
+  position: relative; flex: none;
+  width: 1600px; height: 900px; overflow: hidden;
+  background: var(--bt-ground); color: var(--ink-body);
+  font: 500 16px/1.7 var(--bt-mono); letter-spacing: -0.02em;
+  counter-increment: slide;
+  -webkit-font-smoothing: antialiased;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.slide :where(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
+.slide :where(.title, .divider-title, .cta-title, .finding-title, .quote-text) { text-wrap: balance; }
+.slide :where(.text, .bullets li, .aside, .pull, .lead) { text-wrap: pretty; }
+
+/* The rule-line frame: four full-bleed 1px lines, 48px in from each edge, so the corners read as crop marks.
+   ::before draws the two horizontals, ::after the two verticals. They sit above everything, rasters included. */
+.slide::before, .slide::after { content: ""; position: absolute; z-index: 5; pointer-events: none; }
+.slide::before { left: 0; right: 0; top: 48px; bottom: 48px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.slide::after  { top: 0; bottom: 0; left: 48px; right: 48px; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+
+/* The content frame: the live area between the rules (1502×802). Rasters clip here.
+   48px padding puts every text column at x 96 → 1504 (1408 wide) and y 96 → 804. */
+.frame {
+  position: absolute; inset: 49px; overflow: hidden; isolation: isolate;
+  padding: 47px; display: flex; flex-direction: column;
+}
+
+/* Footer, in the margin strips outside the rules: small lockup bottom-left, document name bottom-right,
+   page number in the top-right corner square. Name and number come from CSS, so nobody types them. */
+.foot { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.foot-logo { position: absolute; left: 68px; top: 866px; width: 124px; height: 20px; color: var(--ink-strong); }
+.foot::after {
+  content: var(--deck-name);
+  position: absolute; right: 72px; top: 852px; height: 48px; display: flex; align-items: center;
+  font: 600 16px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub);
+}
+.foot::before {
+  content: counter(slide, decimal-leading-zero);
+  position: absolute; left: 1552px; top: 0; width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  font: 400 24px/1.6 var(--bt-serif); letter-spacing: 0; color: var(--ink-strong);
+}
+
+/* ------------------------------------------------------------------ header block (content slides) */
+.title {
+  font: 400 72px/1.3 var(--bt-serif); letter-spacing: 0; color: var(--ink-display);
+  text-transform: capitalize;            /* write sentence case; CSS capitalises, as the designer does */
+}
+.sub     { margin-top: 16px; font: 600 20px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); }
+.eyebrow { margin-bottom: 16px; font: 600 20px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); } /* "Appendix A" only */
+.as-typed { text-transform: none; }      /* keep a word as typed inside a capitalised line: zkSync, dStack, of, the */
+
+.body { margin-top: 56px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* ------------------------------------------------------------------ type helpers */
+.caps     { text-transform: uppercase; }
+.card-title   { font: 600 24px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); }
+.card-title.s { font-size: 20px; }
+.text     { font: 500 16px/1.7 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); }
+.bullets  { padding-left: 24px; list-style: disc; font: 500 16px/1.7 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); }
+.bullets.airy li + li { margin-top: 11px; }   /* Figma's airy lists (lh 2.4) without loose wrapped lines */
+.aside    { font: italic 400 20px/1.7 var(--bt-serif); letter-spacing: -0.02em; color: var(--ink-body); }
+.pull     { font: 400 40px/1.6 var(--bt-serif); letter-spacing: 0; color: var(--ink-body); }
+.lead     { font: 600 20px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); }
+
+/* ------------------------------------------------------------------ icons (lucide paths, see the sprite in deck.html) */
+.icon    { flex: none; width: 96px; height: 96px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; color: var(--ink-body); }
+.icon.m  { width: 48px; height: 48px; }
+.icon.s  { width: 32px; height: 32px; stroke-width: 1.5; }
+.icon.xs { width: 22px; height: 22px; stroke-width: 2; }
+
+/* ------------------------------------------------------------------ card grids that touch */
+/* Cards share hairlines: the grid draws the top and left edges, every cell draws its right and bottom. */
+.grid { display: grid; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+.grid > * { min-width: 0; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+.card { position: relative; padding: 24px; display: flex; flex-direction: column; }
+.card > .card-title + :is(.text, .bullets) { margin-top: 16px; }
+.card > .aside { margin-top: 12px; }
+
+/* Tile: a square cell flush in the card's top-left corner (icon or logo slot). */
+.card.has-tile { padding: 104px 16px 16px; }
+.tile {
+  position: absolute; left: 0; top: 0; width: 72px; height: 72px;
+  display: grid; place-items: center;
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--ink-body);
+}
+.tile img, .tile svg:not(.icon) { max-width: 44px; max-height: 32px; }
+
+/* Chips (T2) and tags (T7, tables, finding status) */
+.chip {
+  display: block; padding: 11px 16px; background: var(--tile);
+  font: 600 16px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-strong); text-align: center;
+}
+.tag {
+  display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px;
+  background: var(--tile); border: 1px solid var(--rule);
+  font: 500 16px/1 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); text-transform: uppercase; white-space: nowrap;
+}
+.tag.s { height: 40px; padding: 0 16px; }
+.tags  { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ================================================================== LAYOUTS */
+
+/* ---- cover (T1) ---------------------------------------------------- */
+.cover-head {
+  position: absolute; z-index: 2; left: 49px; right: 49px; top: 49px; height: 63px;
+  display: flex; align-items: center; gap: 16px; padding-left: 23px;
+  border-bottom: 1px solid var(--rule);
+}
+.cover-logo { width: 198px; height: 32px; color: var(--ink-strong); }
+/* The header row repeats the deck name. A talk types its event name inside the span instead:
+   <span class="cover-name">Example Security Meetup 2026</span> (the dash is added for you). */
+.cover-name { font: 600 20px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); white-space: nowrap; }
+.cover-name:empty::before { content: "– " var(--deck-name); }
+.cover-name:not(:empty)::before { content: "– "; }
+.hero { position: absolute; left: 49px; right: 49px; top: 112px; bottom: 49px; overflow: hidden; isolation: isolate; }
+.hero-raster { position: absolute; z-index: -1; left: -388px; top: -9px; width: 2244px; height: 748px; max-width: none; opacity: .7; transform: scaleX(-1); }
+.hero-title {
+  position: absolute; z-index: 1; left: 104px; top: 103px; width: 1116px;
+  font: 400 170px/1.3 var(--bt-serif); letter-spacing: 0; color: var(--ink-display); text-transform: capitalize;
+}
+.hero-title > span { display: block; white-space: nowrap; }
+.hero-title > span + span { margin-top: -15px; text-align: right; }
+/* Line budget (the 1116px headline box, spaces included): about 17 characters a line at 170px.
+   Longer talk titles take .long: 128px, about 22 characters a line. Still two lines, no more; each line is nowrap,
+   so a longer line runs past the box. */
+.hero-title.long { top: 135px; font-size: 128px; }
+.hero-title.long > span + span { margin-top: -10px; }
+.tagline {
+  position: absolute; z-index: 1; left: 0; bottom: 0; width: 635px; padding: 24px 48px 24px 24px;
+  background: var(--raised); font: 600 24px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-display);
+}
+
+/* ---- full-frame rasters (cover, team, CTA) and the ghost (content slides) ---- */
+/* Both sit behind the type (z-index −1 inside the frame's own stacking context) and clip at the rules. */
+.bg { position: absolute; z-index: -1; max-width: none; pointer-events: none; }
+.bg.mirror { transform: scaleX(-1); }
+.bg.o70 { opacity: .7; }
+.bg.fill  { inset: 0; width: 100%; height: 100%; object-fit: cover; }                /* CTA: the raster covers the frame */
+.bg.wheel { left: -528px; top: -10px; width: 2502px; height: 834px; }                /* team: wheel-frieze-wide, wheel on the right with .mirror */
+.bg.o60 { opacity: .6; }
+/* Ghost: a pre-faded cutout whose alpha already gives the Figma 20% look. Each cutout has two hard edges, so it sits
+   flush in the frame's bottom-right corner where the rules hide them: pillar-cutout as is, temple-facade-cutout with .mirror. */
+.ghost { position: absolute; z-index: -1; right: 0; bottom: 0; width: 860px; max-width: none; pointer-events: none; }
+.ghost.mirror { transform: scaleX(-1); }
+
+/* ---- agenda / overview --------------------------------------------- */
+.index { list-style: none; padding: 0; border-top: 1px solid var(--rule); }
+.index-row {
+  display: grid; grid-template-columns: 96px 1fr; min-height: 96px; align-items: center;
+  border: 1px solid var(--rule); border-top: 0;
+}
+.index-num {
+  align-self: stretch; display: grid; place-items: center; background: var(--tile); border-right: 1px solid var(--rule);
+  font: 400 48px/1 var(--bt-serif); letter-spacing: 0; color: var(--ink-strong);
+}
+.index-text { padding: 12px 32px; }
+.index-text .text { margin-top: 2px; }
+
+/* ---- section divider ----------------------------------------------- */
+.l-divider .frame { justify-content: flex-end; }
+.divider-num {
+  position: absolute; left: 0; top: 0; width: 144px; height: 144px; display: grid; place-items: center;
+  background: var(--tile); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  font: 400 72px/1 var(--bt-serif); letter-spacing: 0; color: var(--ink-strong);
+}
+.divider-title { font: 400 108px/1.3 var(--bt-serif); letter-spacing: 0; color: var(--ink-display); text-transform: capitalize; }
+.divider-sub   { margin-top: 16px; font: 600 24px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); }
+
+/* ---- two-column comparison (T11) ----------------------------------- */
+.th {
+  height: 48px; display: grid; place-items: center; background: var(--tile);
+  font: 500 16px/1 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); text-transform: uppercase;
+}
+.td { padding: 32px; min-height: 384px; }
+
+/* ---- three cards with icons (T3) ----------------------------------- */
+.l-three-cards .card { min-height: 404px; padding: 32px; }
+.l-three-cards .card .card-title { margin-top: 32px; }
+.l-three-cards .card .text { margin-top: 24px; }
+
+/* ---- three bullet cards + process timeline (T4) -------------------- */
+.l-cards-timeline .card { min-height: 320px; }
+
+/* Process timeline: labels over ring dots on a track that runs out under the rules. */
+.timeline { position: relative; display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; padding-bottom: 20px; }
+.timeline::before { content: ""; position: absolute; left: -200px; right: -200px; bottom: 31.5px; height: 1px; background: var(--track); }
+.stop {
+  position: relative; width: 152px; display: flex; flex-direction: column; align-items: center; gap: 16px;
+  font: 600 16px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); text-align: center;
+}
+.dot { display: block; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ring); border: 4px solid var(--ink-display); }
+
+/* Large timeline: when / dot / what / note, left-aligned, equal columns. */
+.tl { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: auto 0; padding-bottom: 48px; } /* sits a little above the body's centre */
+.tl::before { content: ""; position: absolute; left: -200px; right: -200px; top: 59.5px; height: 1px; background: var(--track); }
+.tl-stop { position: relative; padding-right: 32px; }
+.tl-when { height: 32px; font: 600 20px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); }
+.tl-stop .dot { margin: 16px 0 24px; }
+.tl-stop .card-title + .text { margin-top: 8px; }
+
+/* ---- rows with ghost raster (T5) ----------------------------------- */
+.rows { display: flex; flex-direction: column; gap: 24px; width: 1314px; }
+.row { display: flex; align-items: center; height: 96px; background: var(--raised); border: 1px solid var(--rule); }
+.row-tile { flex: none; align-self: stretch; width: 96px; display: grid; place-items: center; background: var(--tile); border-right: 1px solid var(--rule); color: var(--ink-icon); }
+.row-tile .icon { color: var(--ink-icon); }
+.row-text { padding: 0 24px; font: 500 24px/1.6 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-sub); }
+.row-text b { font-weight: 600; color: var(--ink-title); }
+.rows + .pull { margin-top: 72px; }
+
+/* ---- mapping, before → after (T2) ---------------------------------- */
+.map { border: 1px solid var(--group); padding: 23px 27px 23px; }
+.map-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: auto 54px auto; column-gap: 28px; }
+/* Subgrid: top chips, arrows and bottom chips line up across the four cards. */
+.map-card { grid-row: span 3; display: grid; grid-template-rows: subgrid; row-gap: 0; border: 1px solid var(--rule); padding: 23px 15px 31px; }
+.map-card .chip { display: flex; align-items: center; justify-content: center; }
+.map-arrows { height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 0 36px; color: var(--group); }
+.map-arrows .icon { color: var(--group); }
+.map-caption { margin-top: 48px; text-align: center; font: 600 24px/1.6 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); }
+
+/* ---- four cards + callout (T6) ------------------------------------- */
+.l-four-cards .card { min-height: 280px; }
+.l-four-cards .card > .card-title + .text { margin-top: 16px; }
+/* Severity highlight on a proof card: a band beside the tile (replaces the Figma #DE0000 border + red wash). */
+.card .sev-band.beside { position: absolute; left: 72px; right: 0; top: 0; height: 72px; }
+.callout { position: relative; margin-top: 24px; border: 1px solid var(--rule); padding: 32px 32px 32px 48px; }
+.callout .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 16px; background: var(--sev); }
+.callout .lead { margin-top: 20px; }
+.callout .text { margin-top: 8px; }
+.client-mark { font: 700 22px/1.3 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-strong); } /* stand-in for a white client logo, 28px tall */
+
+/* ---- stats (numeral tiles, from the poster) ------------------------ */
+.l-stats .stat { min-height: 300px; padding: 160px 32px 32px; }
+.stat-num {
+  position: absolute; left: 0; top: 0; min-width: 176px; height: 128px; padding: 0 24px;
+  display: grid; place-items: center; background: var(--tile);
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  font: 400 112px/1 var(--bt-serif); letter-spacing: 0; color: var(--ink-strong); font-variant-numeric: lining-nums;
+}
+.stat .card-title + .text { margin-top: 8px; }
+.grid + .pull { margin-top: 48px; }
+
+/* ---- phased roadmap (T7) ------------------------------------------- */
+.phases { border-top: 1px solid var(--rule); }
+.phase { border: 1px solid var(--rule); border-top: 0; }
+.phase-head { display: grid; grid-template-columns: 114px 1fr 160px; height: 48px; border-bottom: 1px solid var(--rule); }
+.phase-head .phase-tag {
+  display: grid; place-items: center; background: var(--tile);
+  font: 500 16px/1 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); text-transform: uppercase; white-space: nowrap;
+}
+.phase-head .phase-tag:first-child { border-right: 1px solid var(--rule); }
+.phase-head .phase-tag:last-child  { border-left: 1px solid var(--rule); }
+.phase-title { display: flex; align-items: center; padding: 0 24px; font: 600 16px/1.6 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); }
+.phase .bullets { padding: 16px 32px 22px 138px; }
+
+/* ---- severity ------------------------------------------------------ */
+/* Solid for stripes and legend squares; 30% under #FAFAFA bold caps for bands. Never text, never decoration. */
+.sev-critical { --sev: var(--bt-sev-critical); }
+.sev-high     { --sev: var(--bt-sev-high); }
+.sev-medium   { --sev: var(--bt-sev-medium); }
+.sev-low      { --sev: var(--bt-sev-low); }
+.sev-info     { --sev: var(--bt-sev-info); }
+.sev-band {
+  display: flex; align-items: center; height: 56px; padding: 0 32px;
+  background: color-mix(in srgb, var(--sev) calc(var(--bt-sev-band-dark) * 100%), transparent);
+  font: 700 18px/1 var(--bt-mono); letter-spacing: .025em; color: var(--ink-strong); text-transform: uppercase;
+}
+.sev-sq { display: inline-block; flex: none; width: 20px; height: 20px; background: var(--sev); }
+
+/* Findings with severity: tally strip, then finding cards that touch it. */
+.tally {
+  display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 32px;
+  background: var(--raised); border: 1px solid var(--rule);
+  font: 500 20px/1 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); font-variant-numeric: tabular-nums;
+}
+.tally span { display: inline-flex; align-items: center; gap: 12px; }
+.tally + .grid { border-top: 0; }
+.finding { padding: 0; }
+.finding-body { flex: 1; display: flex; flex-direction: column; padding: 32px; }
+.finding-id { font: 600 16px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); }
+.finding-title { margin-top: 12px; font: 400 40px/1.2 var(--bt-serif); letter-spacing: 0; color: var(--ink-display); }
+.finding-body .text { margin-top: 16px; }
+.finding-body .tags { margin-top: auto; padding-top: 24px; }
+
+/* Findings table (appendix): solid stripe, ID, severity, title, area, status. */
+.ftable { border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+.ftable .tr {
+  display: grid; grid-template-columns: 8px 112px 192px 1fr 200px 192px; height: 48px; align-items: center;
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.ftable .tr > * { padding: 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ftable .tr > .stripe { padding: 0; align-self: stretch; background: var(--sev); }
+.ftable .tr.head { background: var(--tile); font: 500 16px/1 var(--bt-mono); color: var(--ink-body); text-transform: uppercase; }
+.ftable .tr:not(.head) { font: 500 16px/1.6 var(--bt-mono); color: var(--ink-body); }
+.ftable .tr:not(.head) > :nth-child(2) { font-weight: 600; color: var(--ink-sub); }
+.ftable .tr:not(.head) > :nth-child(4) { font-weight: 600; color: var(--ink-title); }
+
+/* ---- quote / pull line --------------------------------------------- */
+.l-quote .frame { justify-content: center; }
+.quote-mark { width: 100px; height: auto; display: block; }
+.quote-text { margin-top: 48px; max-width: 1240px; font: 400 56px/1.3 var(--bt-serif); letter-spacing: 0; color: var(--ink-display); }
+.quote-by { margin-top: 56px; display: flex; flex-direction: column; gap: 4px; }
+.quote-name { font: 600 24px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); }
+.quote-role { font: 600 20px/1.6 var(--bt-mono); letter-spacing: 0; color: var(--ink-sub); }
+
+/* ---- team / founder (T12), speaker ---------------------------------- */
+.l-team .frame { padding: 120px 71px 116px; }
+.team-name { font: 400 108px/1.3 var(--bt-serif); letter-spacing: 0; color: var(--ink-display); }
+.team-role { margin-top: 8px; font: 600 48px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); }
+.team-creds { margin-top: auto; display: flex; flex-direction: column; gap: 24px; font: 600 32px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); }
+/* Speaker slide: the team layout plus one line of handles, each with its social mark. */
+.l-speaker .frame { padding-bottom: 96px; }
+.team-links { display: flex; flex-wrap: wrap; gap: 16px 48px; font: 600 24px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-sub); }
+.team-links span { display: inline-flex; align-items: center; gap: 16px; }
+.team-links svg { flex: none; width: 28px; height: 28px; color: var(--ink-sub); }
+
+/* ---- contact (talk close) ------------------------------------------ */
+/* Two columns of ruled cells (704 wide), each a 96px icon tile + the channel name + the handle as printed.
+   Handles are 24px mono: a cell holds about 38 characters, so linkedin.com/company/bluethroat-labs fits
+   on one line. The social marks are the site's own glyphs (symbols carry their own fill); the website and
+   handbook tiles use lucide outline glyphs (.icon). */
+.contacts { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+.contact {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 120px; color: inherit; text-decoration: none;
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.contact-tile { display: grid; place-items: center; background: var(--tile); border-right: 1px solid var(--rule); color: var(--ink-sub); }
+.contact-tile svg { width: 32px; height: 32px; }
+.contact-text { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 24px; min-width: 0; }
+.contact-name { font: 500 16px/1.6 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-body); text-transform: uppercase; }
+.contact-handle { font: 600 24px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--ink-title); overflow-wrap: anywhere; }
+.contacts + .pull { margin-top: 48px; }
+
+/* ---- closing CTA (T8) ---------------------------------------------- */
+.l-cta .frame { align-items: center; justify-content: center; text-align: center; }
+.cta-title { max-width: 1100px; font: 400 108px/1.3 var(--bt-serif); letter-spacing: 0; color: var(--ink-display); text-transform: capitalize; }
+.cta-btn {
+  margin-top: 48px; display: inline-block; padding: 8px 18px; background: var(--bt-btn-bg);
+  font: 700 28px/1.5 var(--bt-mono); letter-spacing: -0.02em; color: var(--tile);
+}
+
+/* ---- appendix inventory (T9) and bento (T10) ----------------------- */
+.l-inventory .card { min-height: 388px; }
+.l-inventory .card.has-tile { padding: 104px 16px 16px; }
+.l-inventory .card .card-title { padding-left: 4px; }
+.l-inventory .card .bullets { margin-top: 16px; }
+.bento { display: flex; flex-direction: column; align-items: flex-start; }
+.bento .grid { grid-template-columns: var(--cols); }
+.bento .grid + .grid { border-top: 0; }
+.bento .card { min-height: 208px; }
+.bento .card .text { margin-top: 16px; line-height: 2.4; }  /* Figma lh 2.4 */

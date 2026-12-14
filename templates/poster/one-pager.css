@@ -1,0 +1,127 @@
+/* Bluethroat Labs, one-page poster ("TEE" system), 11 x 14in (792 x 1008pt), dark.
+   Source: the designer's Figma poster 4482:13310, drawn at 0.765 of a
+   1100 x 1400 grid (1 unit = 0.01in = 0.72pt). Rebuilt in pt on that grid. Guide: references/posters.md.
+
+   Deliberate changes from Figma, for print legibility (the designer can revert):
+   - type is larger: body 10pt (Figma 7.2pt), card bodies 8.5pt (5.8pt), labels 8pt (7.2pt),
+     card titles 10pt (8.6pt), intro 14pt (13pt), conclusion 13pt (11.5pt);
+   - the co-brand lockup and the footer lockup use the vector logo, not type-set text;
+   - partner and ecosystem logos and the QR are placeholders. */
+
+@import url("../../assets/css/tokens.css");
+
+.poster-doc {
+  --pp-inset: 0.57in;               /* rules: 57 grid units from each edge (41pt) */
+  --pp-line: 0.75pt;                /* rules and band borders: 1 grid unit. 0.75pt is exactly 1 CSS px, so the right and
+                                       bottom rules print as thin as the left and top (checked at 600dpi: all 0.72pt). */
+  --pp-hair: 0.5pt;                 /* card borders (Figma 0.5 unit, rounded up to print) */
+  --pp-pad: 18pt;                   /* band inset for labels and content */
+  --pp-track: -0.02em;
+}
+
+@page { size: 11in 14in; margin: 0; }
+html, body { margin: 0; padding: 0; }
+.poster-doc, .poster-doc * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+:where(.poster-doc) :where(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; padding: 0; }
+.poster-doc { background: var(--bt-ground); color: var(--bt-ink-body); font: 500 10pt/15pt var(--bt-mono); font-variant-ligatures: none; }
+@media screen { body.poster-doc { background: #000; padding: 32px 0; } .poster { margin: 0 auto; } }
+
+.poster { position: relative; width: 11in; height: 14in; overflow: hidden; background: var(--bt-ground); }
+
+/* Four full-bleed rules; the bands' side edges are these lines. */
+.poster .rule { position: absolute; z-index: 10; background: var(--bt-rule); }
+.poster .rule.t { top: var(--pp-inset); left: 0; right: 0; height: var(--pp-line); }
+.poster .rule.b { bottom: var(--pp-inset); left: 0; right: 0; height: var(--pp-line); }
+.poster .rule.l { left: var(--pp-inset); top: 0; bottom: 0; width: var(--pp-line); }
+.poster .rule.r { right: var(--pp-inset); top: 0; bottom: 0; width: var(--pp-line); }
+
+/* The stack between the rules: headline, then bands that touch, down to the bottom rule.
+   The headline zone takes whatever height is left, so the stack always fills the sheet. */
+.stack { position: absolute; inset: var(--pp-inset); display: flex; flex-direction: column; }
+.headline { flex: 1; min-height: 56pt; display: flex; align-items: center; justify-content: center; padding: 0 var(--pp-pad); }
+.headline h1 { font: 400 40pt/1.05 var(--bt-serif); text-transform: uppercase; text-align: center; color: var(--bt-ink); }
+
+.band { flex: none; border-top: var(--pp-line) solid var(--bt-rule); }
+.band-body { padding: 12pt var(--pp-pad) 16pt; }
+.band > .lbl { padding: 12pt var(--pp-pad) 0; }
+.lbl { margin: 0 0 10pt; font: 600 8pt/12pt var(--bt-mono); letter-spacing: var(--pp-track); text-transform: uppercase; color: var(--bt-ink-intro); }
+.lbl .no { color: var(--bt-ink); }
+
+/* Cards run flush across the band, touching the rules (as in Figma): a hairline above the row and
+   between cards; the next band's top border closes them. */
+.cards { display: grid; border-top: var(--pp-hair) solid var(--bt-rule); }
+.cards > * { min-width: 0; }
+.cards > * + * { border-left: var(--pp-hair) solid var(--bt-rule); }
+.cards.c3 { grid-template-columns: repeat(3, 1fr); }
+.cards.c5 { grid-template-columns: repeat(5, 1fr); }
+
+.title { font: 600 10pt/13.5pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-title); }
+.small { font: 500 8.5pt/12.75pt var(--bt-mono); color: var(--bt-ink-card); }
+.points5 .small { font-size: 8pt; line-height: 12pt; }
+.small b, .small strong { font-weight: 600; color: var(--bt-ink-body); }
+.num { display: block; font: 400 18pt/1 var(--bt-serif); color: var(--bt-ink); }
+
+/* 1. intro + co-brand */
+.intro { display: grid; grid-template-columns: 1fr 266pt; }
+.intro p { padding: 13pt var(--pp-pad) 14pt; font: 500 14pt/20pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-display); }
+.cobrand { display: flex; align-items: center; justify-content: center; gap: 12pt; border-left: var(--pp-line) solid var(--bt-rule); color: var(--bt-ink); }
+.cobrand .lockup { width: 111pt; height: 18pt; }
+.cobrand .x { width: 8pt; height: 8pt; }
+.ph { display: flex; align-items: center; justify-content: center; background: var(--bt-head); border: var(--pp-hair) solid var(--bt-rule); font: 600 7pt/10pt var(--bt-mono); text-transform: uppercase; letter-spacing: var(--pp-track); color: var(--bt-ink-chip); text-align: center; }
+.cobrand .ph { width: 92pt; height: 34pt; }
+
+/* 2. executive summary + stat stack */
+.summary { display: grid; grid-template-columns: 1fr 200pt; }
+.summary p { max-width: 430pt; font: 500 10pt/15pt var(--bt-mono); color: var(--bt-ink-body); }
+.stats { display: grid; grid-template-rows: repeat(3, 1fr); border-left: var(--pp-line) solid var(--bt-rule); }
+.stats > div { display: grid; grid-template-columns: 44pt 1fr; align-items: stretch; background: var(--bt-panel); }
+.stats > div + div { border-top: var(--pp-line) solid var(--bt-rule); }
+.stats .n { display: flex; align-items: center; justify-content: center; background: var(--bt-head); border-right: var(--pp-line) solid var(--bt-rule); font: 400 24pt/1 var(--bt-serif); color: var(--bt-ink); }
+.stats .t { display: flex; align-items: center; padding: 0 12pt; font: 600 8.5pt/12pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-body); }
+
+/* 3. research dataset: logo cards + summary cell */
+.dataset { display: grid; grid-template-columns: repeat(3, 1fr) 238pt; }
+.eco { display: grid; grid-template-columns: 34pt 1fr; gap: 10pt; align-items: center; padding: 12pt 12pt 12pt var(--pp-pad); }
+.eco + .eco { padding-left: 12pt; }
+.eco .ph { width: 34pt; height: 34pt; font-size: 6pt; }
+.eco .name { font: 800 9.5pt/13pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-title); }
+.eco .what { margin-top: 2pt; }
+.dataset .note { display: flex; align-items: center; justify-content: center; padding: 10pt 16pt; text-align: center; font: 600 9.5pt/13.5pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-title); }
+
+/* 4. key points grid (failure classes) */
+.points5 > div { padding: 11pt 11pt 13pt; }
+.points5 > div:first-child { padding-left: var(--pp-pad); }
+.points5 .num { margin-bottom: 8pt; }
+.points5 .title { margin-bottom: 5pt; min-height: 27pt; }
+
+/* 5. case studies */
+.cases > div { padding: 11pt 14pt 13pt; }
+.cases > div:first-child { padding-left: var(--pp-pad); }
+.cases .title { margin-bottom: 6pt; }
+
+/* 6. root cause chain + conclusion */
+.chain { display: grid; grid-template-columns: repeat(5, 1fr); border-top: var(--pp-hair) solid var(--bt-rule); border-bottom: var(--pp-hair) solid var(--bt-rule); }
+.chain > div { position: relative; display: flex; align-items: baseline; gap: 8pt; padding: 10pt 12pt 11pt 16pt; background: var(--bt-panel); }
+.chain > div:first-child { padding-left: var(--pp-pad); }
+.chain > div + div { border-left: var(--pp-hair) solid var(--bt-rule); }
+.chain .num { display: inline; font-size: 15pt; color: var(--bt-ink-intro); }
+.chain .title { font-size: 9pt; line-height: 12pt; }
+/* the arrow sits on the shared edge, on a ground-coloured square that cuts the line */
+.chain > div + div::before { content: ""; position: absolute; left: -7.5pt; top: 50%; margin-top: -7pt; width: 14pt; height: 14pt; background: var(--bt-ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A9A9A9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center / 10pt 10pt no-repeat; border: var(--pp-hair) solid var(--bt-rule); }
+.conclusion { max-width: 640pt; margin: 0 auto; padding: 14pt var(--pp-pad) 16pt; text-align: center; font: 600 13pt/18pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-title); }
+
+/* 7. footer: lockup | divider | links | QR flush in the top-right corner */
+.foot-band { display: grid; grid-template-columns: 334pt 1fr 118pt; height: calc(118pt + var(--pp-line)); } /* 118pt inside its top rule, so the 118pt QR square doesn't push the band 0.75pt past the bottom rule */
+.foot-band .brand { display: flex; align-items: center; padding-left: var(--pp-pad); color: var(--bt-ink); }
+.foot-band .brand svg { width: 235pt; height: 38pt; }
+.foot-band .links { display: flex; flex-direction: column; justify-content: center; gap: 6pt; padding: 0 var(--pp-pad); border-left: var(--pp-line) solid var(--bt-rule); }
+.foot-band ul { list-style: none; }
+.foot-band li { position: relative; padding-left: 14pt; font: 600 11pt/17pt var(--bt-mono); letter-spacing: var(--pp-track); color: var(--bt-ink-title); }
+.foot-band li::before { content: ""; position: absolute; left: 1pt; top: 6.5pt; width: 4pt; height: 4pt; background: var(--bt-ink-intro); }
+.foot-band .url { font: 500 9pt/13pt var(--bt-mono); color: var(--bt-ink-intro); padding-left: 14pt; }
+/* QR: dark modules on a light square, quiet zone inside the square. Replace .qr-ph with <img class="qr" src="qr.svg">. */
+.qr, .qr-ph { width: 118pt; height: 118pt; display: block; background: var(--bt-ink); }
+.qr-ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4pt; font: 600 7pt/10pt var(--bt-mono); letter-spacing: var(--pp-track); text-transform: uppercase; color: #454545; text-align: center; }
+.qr-ph svg { width: 22pt; height: 22pt; color: #454545; }
+
+.lu { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluethroat Raster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@100..900&family=Mukta:wght@200;300;400;500;600;700;800&family=Tiro+Devanagari+Hindi&display=swap" rel="stylesheet">
+<script src="assets.js"></script>
+<style>
+:root {
+  --bg: #0a0a0a; --panel: #0d0d0d; --fg: #fafafa; --line: #2e2e2e; --hover: #191919; --g1: #a9a9a9; --g2: #737373; --g3: #4a4a4a;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; --serif: "Instrument Serif", Georgia, serif;
+  --pw: 360px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 12px/1.4 var(--mono); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+body { display: grid; grid-template-rows: 56px 1fr; overflow: hidden; }
+
+/* ---- top bar */
+.top { display: grid; grid-template-columns: auto 1fr auto; align-items: stretch; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 14px; padding: 0 20px; border-right: 1px solid var(--line); }
+.brand b { font: 400 26px/1 var(--serif); letter-spacing: -0.01em; }
+.brand span { color: var(--g2); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10.5px; }
+.file { display: flex; align-items: center; gap: 12px; padding: 0 20px; color: var(--g1); min-width: 0; }
+.file em { font-style: normal; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file i { font-style: normal; color: var(--g2); white-space: nowrap; }
+.acts { display: flex; }
+.acts button { border: 0; border-left: 1px solid var(--line); background: none; padding: 0 22px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+.acts button:hover { background: var(--hover); }
+.acts .go { background: var(--fg); color: var(--bg); }
+.acts .go:hover { background: #dcdcdc; }
+.acts button:disabled { opacity: 0.35; cursor: default; }
+.acts .go:disabled { background: var(--g3); color: var(--bg); }
+
+/* ---- main */
+main { display: grid; grid-template-columns: 1fr var(--pw); min-height: 0; }
+.stage { position: relative; overflow: hidden; background: var(--bg); }
+.stage::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(#141414 1px, transparent 1px), linear-gradient(90deg, #141414 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; }
+.wrap { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-shadow: 0 0 0 1px var(--line); }
+.wrap canvas { display: block; width: 100%; height: 100%; }
+.wrap #cmp { position: absolute; inset: 0; visibility: hidden; }
+.wrap.cmp #cmp { visibility: visible; }
+.wrap.px canvas { image-rendering: pixelated; }
+.stage.pan { cursor: grab; }
+.stage.pan.drag { cursor: grabbing; }
+.stage.over::after { content: "Drop to load"; position: absolute; inset: 16px; border: 1px dashed var(--g1); display: grid; place-items: center; font: 400 40px var(--serif); background: rgba(10,10,10,.82); z-index: 5; }
+
+.empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 18px; z-index: 2; }
+.empty h1 { margin: 0; font: 400 clamp(40px, 5vw, 64px)/1 var(--serif); letter-spacing: -0.01em; }
+.empty p { margin: 0; color: var(--g1); }
+.empty .row { display: flex; justify-content: center; }
+.empty button { border: 1px solid var(--line); background: var(--bg); padding: 12px 18px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+.empty button + button { border-left: 0; }
+.empty button:hover { background: var(--hover); }
+.empty .deva { font: 300 22px/1 "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif; color: var(--g2); letter-spacing: 0.3em; }
+
+.hud { position: absolute; left: 16px; bottom: 16px; display: flex; z-index: 3; background: var(--bg); border: 1px solid var(--line); }
+.hud button { border: 0; background: none; padding: 9px 12px; cursor: pointer; color: var(--g1); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10.5px; }
+.hud button + button { border-left: 1px solid var(--line); }
+.hud button:hover { color: var(--fg); background: var(--hover); }
+.hud button[aria-pressed="true"] { color: var(--bg); background: var(--fg); }
+.stat { position: absolute; right: 16px; bottom: 16px; z-index: 3; color: var(--g2); font-size: 10.5px; letter-spacing: 0.04em; background: var(--bg); border: 1px solid var(--line); padding: 9px 12px; }
+.stat b { color: var(--g1); font-weight: 400; }
+
+/* ---- panel */
+.panel { border-left: 1px solid var(--line); overflow-y: auto; background: var(--panel); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.sec { border-bottom: 1px solid var(--line); }
+.sec > h2 { margin: 0; display: flex; align-items: center; gap: 10px; padding: 14px 18px 10px; font: 400 10.5px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--g2); cursor: pointer; user-select: none; }
+.sec > h2 .n { color: var(--g3); }
+.sec > h2 .t { flex: 1; }
+.sec > h2 .c { color: var(--g3); transition: transform .2s; }
+.sec.shut > h2 .c { transform: rotate(-90deg); }
+.sec.shut > .body { display: none; }
+.sec > h2 .sw { margin-left: auto; }
+.body { padding: 4px 18px 16px; display: grid; gap: 12px; }
+.ctl[hidden] { display: none; }
+
+.rng { display: grid; gap: 7px; }
+.rng .hd { display: flex; justify-content: space-between; gap: 8px; }
+.rng label { color: var(--g1); cursor: default; }
+.rng label:hover { color: var(--fg); }
+.rng output { color: var(--fg); font-variant-numeric: tabular-nums; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: none; cursor: pointer; --p: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 1px; background: linear-gradient(90deg, var(--fg) var(--p), var(--line) var(--p)); }
+input[type=range]::-moz-range-track { height: 1px; background: var(--line); }
+input[type=range]::-moz-range-progress { height: 1px; background: var(--fg); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; margin-top: -4px; background: var(--fg); border: 0; border-radius: 0; }
+input[type=range]::-moz-range-thumb { width: 9px; height: 9px; background: var(--fg); border: 0; border-radius: 0; }
+input[type=range]:focus-visible { outline: 1px solid var(--g1); outline-offset: 2px; }
+
+.seg { display: grid; gap: 7px; }
+.seg > span { color: var(--g1); }
+.seg .opts { display: flex; flex-wrap: wrap; border: 1px solid var(--line); }
+.seg .opts button { flex: 1 1 auto; min-width: 0; border: 0; border-left: 1px solid var(--line); background: none; padding: 8px 8px; cursor: pointer; color: var(--g1); white-space: nowrap; font-size: 11px; }
+.seg .opts button:first-child { border-left: 0; }
+.seg .opts button:hover { color: var(--fg); background: var(--hover); }
+.seg .opts button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg.grid .opts { display: grid; grid-template-columns: 1fr 1fr; }
+.seg.grid .opts button { border-left: 0; border-top: 1px solid var(--line); }
+.seg.grid .opts button:nth-child(-n+2) { border-top: 0; }
+.seg.grid .opts button:nth-child(even) { border-left: 1px solid var(--line); }
+.seg .opts .deva { font: 400 14px/1 "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif; }
+
+.tog { display: flex; align-items: center; justify-content: space-between; cursor: pointer; color: var(--g1); }
+.tog:hover { color: var(--fg); }
+.tog i { width: 30px; height: 16px; border: 1px solid var(--line); position: relative; }
+.tog i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 8px; height: 8px; background: var(--g2); transition: left .15s, background .15s; }
+.tog[aria-checked="true"] i { border-color: var(--g1); }
+.tog[aria-checked="true"] i::after { left: 19px; background: var(--fg); }
+
+.num { display: grid; gap: 7px; }
+.num .hd { display: flex; justify-content: space-between; color: var(--g1); }
+.num .box { display: flex; border: 1px solid var(--line); }
+.num input { width: 84px; border: 0; border-right: 1px solid var(--line); background: none; padding: 8px 10px; outline: none; font-variant-numeric: tabular-nums; }
+.num input:focus { background: var(--hover); }
+.num .box button { flex: 1; border: 0; border-left: 1px solid var(--line); background: none; color: var(--g1); cursor: pointer; padding: 8px 4px; font-size: 11px; }
+.num .box input + button { border-left: 0; }
+.num .box button:hover { color: var(--fg); background: var(--hover); }
+.num .box button[aria-pressed="true"] { color: var(--bg); background: var(--fg); }
+
+.txt { display: grid; gap: 7px; color: var(--g1); }
+.txt input { border: 1px solid var(--line); background: none; padding: 9px 10px; outline: none; font: 400 16px/1.2 "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif; color: var(--fg); }
+.txt input:focus { border-color: var(--g1); }
+.txt small { color: var(--g2); font-size: 10.5px; }
+
+.sws { display: flex; gap: 0; border: 1px solid var(--line); }
+.sws button { flex: 1; height: 22px; border: 0; border-left: 1px solid var(--line); cursor: pointer; position: relative; }
+.sws button:first-child { border-left: 0; }
+.sws button[aria-pressed="true"]::after { content: ""; position: absolute; inset: 3px; border: 1px solid #e8361b; }
+
+.foot { padding: 14px 18px 22px; color: var(--g2); font-size: 10.5px; line-height: 1.6; }
+.foot kbd { font: inherit; color: var(--g1); border: 1px solid var(--line); padding: 0 4px; }
+
+@media (max-width: 860px) {
+  body { grid-template-rows: 56px 1fr; }
+  main { grid-template-columns: 1fr; grid-template-rows: 52vh 1fr; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); }
+  .brand span, .file i { display: none; }
+  .acts button { padding: 0 14px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Raster</b><span>Bluethroat Labs · image tool</span></div>
+  <div class="file" id="file"><i>No image</i></div>
+  <div class="acts">
+    <button id="open" title="Open an image (⌘O)">Open</button>
+    <button id="export" class="go" disabled title="Export (⌘S)">Export</button>
+  </div>
+</header>
+<main>
+  <section class="stage" id="stage" aria-label="Preview">
+    <div class="wrap" id="wrap" hidden><canvas id="view"></canvas><canvas id="cmp"></canvas></div>
+    <div class="empty" id="empty">
+      <div class="deva">अ आ इ ई उ ऊ</div>
+      <h1>Drop an image</h1>
+      <p>or paste it, or open a file</p>
+      <div class="row"><button id="open2">Open image</button><button id="sample">Use the sample</button></div>
+    </div>
+    <div class="hud" id="hud" hidden>
+      <button data-z="fit" aria-pressed="true">Fit</button>
+      <button data-z="1">1:1</button>
+      <button data-z="2">2:1</button>
+      <button id="cmpBtn" title="Hold to see the original (or hold C)">Original</button>
+    </div>
+    <div class="stat" id="stat" hidden></div>
+  </section>
+  <aside class="panel" id="panel"></aside>
+</main>
+<input type="file" id="pick" accept="image/*" hidden>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------------------------
+// Bluethroat Raster: turns an image into the site's monochrome vertical raster, with the
+// Devanagari glyph layer the site uses in its images. Everything runs on the CPU, so the export
+// is exactly the pixels you see at 1:1.
+// ---------------------------------------------------------------------------------------------
+
+// fonts and sample come from assets.js (data URLs, so this page works opened straight from disk)
+if (window.ASSETS) {
+  for (const [fam, key] of [["Geist Mono", "geist"], ["Instrument Serif", "serif"]]) {
+    const f = new FontFace(fam, `url(${ASSETS[key]})`, fam === "Geist Mono" ? { weight: "100 900" } : {});
+    f.load().then((ff) => document.fonts.add(ff)).catch(() => {});
+  }
+}
+
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function hash(x, y, s) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function vnoise(x, y, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+// ---- glyph sets: the site's hover scramble (vowels) and its 404 rain (varnamala), as whole clusters
+const SETS = {
+  vowels: "अ आ इ ई उ ऊ ए ऐ ओ औ अं अः ऋ ॠ ऌ",
+  varna: "अ आ इ ई उ ऊ ऋ ए ऐ ओ औ अं अः क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह क्ष त्र ज्ञ श्र ० १ २ ३ ४ ५ ६ ७ ८ ९",
+  consonants: "क ख ग घ ङ च छ ज झ ञ ट ठ ड ढ ण त थ द ध न प फ ब भ म य र ल व श ष स ह क्ष त्र ज्ञ श्र",
+  numerals: "० १ २ ३ ४ ५ ६ ७ ८ ९",
+};
+const seg = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter("hi", { granularity: "grapheme" }) : null;
+function charSet() {
+  const src = S.gSet === "custom" ? S.gCustom : SETS[S.gSet] || SETS.vowels;
+  const parts = seg ? [...seg.segment(src)].map((x) => x.segment) : [...src];
+  return parts.filter((c) => c.trim());
+}
+
+// ---- settings. Sizes are % of the output width, so a look holds at any export size.
+const BASE = {
+  aspect: "orig", width: 2048, fx: 0.5, fy: 0.5,
+  invert: false, bright: 0, contrast: 0.2, gamma: 1.1, black: 0, white: 1, clarity: 0.25,
+  pitch: 0.48, model: "shade", depth: 0.95, shape: 0.15, sample: "line", frag: 0.35, vary: 0.2, protS: 0.15, protH: 0, phase: 0,
+  ink: 0, paper: 1, steps: 28, grain: 0.02, vig: 0, vigSize: 0.7, vigTone: 0.3,
+  gOn: true, gMode: "scatter", gSet: "vowels", gCustom: "ब्लू थ्रोट", gFont: "Kohinoor Devanagari", gWeight: 400,
+  gSize: 1.1, gSpX: 1.45, gSpY: 1.6, gDensity: 0.45, gClump: 0.7, gCluster: 4, gLo: 0, gHi: 0.42,
+  gToneMode: "fixed", gTone: 0.52, gOpacity: 0.9, gEmbed: 0.45, gPick: "random", gSeed: 7, gBg: 0.03, gGround: 0.15, gGain: 1.2,
+  fmt: "png", quality: 0.92,
+};
+const KEEP = ["aspect", "width", "fx", "fy", "fmt", "quality"];   // a preset never changes the frame or export
+const PRESETS = {
+  site: {},
+  dark: { contrast: 0.4, gamma: 1.25, bright: -0.06, clarity: 0.25, pitch: 0.544, depth: 0.85, shape: 0.1, frag: 0.25, vary: 0.25,
+    protS: 0.45, protH: 0.1, ink: 0, paper: 0.816, steps: 40, grain: 0.03, gOn: false },
+  light: { contrast: 0.1, gamma: 0.78, bright: 0.1, clarity: 0.15, pitch: 0.69, depth: 0.6, shape: 0.35, frag: 0.12, vary: 0.15,
+    protS: 0, protH: 0.2, ink: 0.141, paper: 0.898, steps: 40, grain: 0.015, gOn: false },
+  ascii: { gOn: true, gMode: "full", gSet: "varna", gSize: 1.3, gSpX: 1.15, gSpY: 1.3, gPick: "tone", gOpacity: 1, gEmbed: 0.7,
+    gBg: 0.02, gGround: 0.12, gGain: 1.25, depth: 0.7, shape: 0.15, gamma: 1, bright: 0, contrast: 0.35, clarity: 0.35 },
+};
+const presetValues = (name) => ({ ...BASE, ...PRESETS[name] });
+let S = { ...BASE, preset: "site" };
+try { const saved = JSON.parse(localStorage.getItem("bt-raster-v1") || "null"); if (saved) S = { ...S, ...saved }; } catch {}
+const save = () => { try { localStorage.setItem("bt-raster-v1", JSON.stringify(S)); } catch {} };
+
+// ---- the image
+let IMG = null;   // { el, name, w, h, id }
+let imgSeq = 0;
+function outSize(scale = 1) {
+  if (!IMG) return [0, 0];
+  const [, , cw, ch] = cropRect();
+  const W = Math.max(16, Math.round(S.width * scale));
+  return [W, Math.max(16, Math.round((W * ch) / cw))];
+}
+function cropRect() {
+  const iw = IMG.w, ih = IMG.h;
+  if (S.aspect === "orig") return [0, 0, iw, ih];
+  const [a, b] = S.aspect.split(":").map(Number), r = a / b;
+  let w = iw, h = iw / r;
+  if (h > ih) { h = ih; w = ih * r; }
+  return [(iw - w) * S.fx, (ih - h) * S.fy, w, h];
+}
+
+// ---- pipeline, cached by stage so a slider only redoes what it touches
+const cache = { k1: "", src: null, lum: null, k2: "", T: null, k3: "", G: null, glyphs: 0 };
+const TONE_KEYS = ["invert", "bright", "contrast", "gamma", "black", "white", "clarity"];
+const GLYPH_KEYS = Object.keys(BASE).filter((k) => /^g[A-Z]/.test(k) && k !== "gEmbed");
+
+function stage1(W, H) {
+  const k = [IMG.id, S.aspect, S.fx, S.fy, W, H].join();
+  if (cache.k1 === k) return;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.fillStyle = "#000"; x.fillRect(0, 0, W, H);
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  const [sx, sy, sw, sh] = cropRect();
+  x.drawImage(IMG.el, sx, sy, sw, sh, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
+  for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = (0.2126 * d[j] + 0.7152 * d[j + 1] + 0.0722 * d[j + 2]) / 255;
+  Object.assign(cache, { k1: k, src: c, lum: L, k2: "", k3: "" });
+}
+
+function blur(src, W, H, r) {
+  // two box passes each way, close enough to a gaussian for local contrast
+  let a = Float32Array.from(src), b = new Float32Array(src.length);
+  const pass = (inp, out, n, stride, lines, lstride) => {
+    for (let l = 0; l < lines; l++) {
+      const o = l * lstride; let acc = 0;
+      for (let i = -r; i <= r; i++) acc += inp[o + clamp(i, 0, n - 1) * stride];
+      for (let i = 0; i < n; i++) {
+        out[o + i * stride] = acc / (2 * r + 1);
+        acc += inp[o + Math.min(n - 1, i + r + 1) * stride] - inp[o + Math.max(0, i - r) * stride];
+      }
+    }
+  };
+  for (let p = 0; p < 2; p++) { pass(a, b, W, 1, H, W); pass(b, a, H, W, W, 1); }
+  return a;
+}
+
+function stage2(W, H) {
+  const k = cache.k1 + "|" + TONE_KEYS.map((q) => S[q]).join();
+  if (cache.k2 === k) return;
+  const L = cache.lum, T = new Float32Array(L.length), lut = new Float32Array(4097);
+  const p = Math.pow(2, S.contrast * 1.6), bk = S.black, wh = Math.max(S.white, bk + 0.01);
+  for (let i = 0; i <= 4096; i++) {
+    let v = i / 4096;
+    if (S.invert) v = 1 - v;
+    v = clamp((v - bk) / (wh - bk), 0, 1);
+    v = S.bright >= 0 ? v + (1 - v) * S.bright * 0.7 : v * (1 + S.bright * 0.7);
+    v = Math.pow(v, S.gamma);
+    v = v < 0.5 ? 0.5 * Math.pow(2 * v, p) : 1 - 0.5 * Math.pow(2 * (1 - v), p);
+    lut[i] = v;
+  }
+  for (let i = 0; i < L.length; i++) T[i] = lut[(L[i] * 4096) | 0];
+  if (S.clarity > 0) {
+    const B = blur(T, W, H, Math.max(1, Math.round(W * 0.012)));
+    for (let i = 0; i < T.length; i++) T[i] = clamp(T[i] + S.clarity * 1.5 * (T[i] - B[i]), 0, 1);
+  }
+  Object.assign(cache, { k2: k, T, k3: "" });
+}
+
+const fontReady = new Set();
+async function ensureFont(fam, wt) {
+  const k = fam + wt;
+  if (fontReady.has(k)) return;
+  try { await document.fonts.load(`${wt} 32px "${fam}"`, "अआकक्ष"); } catch {}
+  fontReady.add(k);
+}
+const fontCss = (px) => `${S.gWeight} ${px.toFixed(2)}px "${S.gFont}", "Kohinoor Devanagari", "Noto Sans Devanagari", sans-serif`;
+const ramps = new Map();
+function rampFor(chars) {
+  // glyphs sorted by how much ink they lay down, for picking by tone
+  const k = S.gFont + S.gWeight + chars.join("");
+  if (ramps.has(k)) return ramps.get(k);
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.font = fontCss(44); x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#fff";
+  const cov = chars.map((ch) => {
+    x.clearRect(0, 0, 64, 64); x.fillText(ch, 32, 34);
+    const d = x.getImageData(0, 0, 64, 64).data; let s = 0;
+    for (let i = 3; i < d.length; i += 4) s += d[i];
+    return [ch, s];
+  }).sort((a, b) => a[1] - b[1]).map((a) => a[0]);
+  ramps.set(k, cov);
+  return cov;
+}
+
+async function stage3(W, H) {
+  if (!S.gOn) { cache.G = null; cache.k3 = "off"; cache.glyphs = 0; return; }
+  const k = cache.k2 + "|" + W + "|" + GLYPH_KEYS.map((q) => S[q]).join();
+  if (cache.k3 === k) return;
+  await ensureFont(S.gFont, S.gWeight);
+  const chars = charSet();
+  if (!chars.length) { cache.G = null; cache.k3 = k; cache.glyphs = 0; return; }
+  const T = cache.T, fs = Math.max(4, (S.gSize / 100) * W), full = S.gMode === "full";
+  const ramp = S.gPick === "tone" ? rampFor(chars) : null;
+  const cw = fs * S.gSpX, chh = fs * S.gSpY;
+  const cols = Math.ceil(W / cw) + 1, rows = Math.ceil(H / chh) + 1;
+  const ox = (W - (cols - 1) * cw) / 2, oy = (H - (rows - 1) * chh) / 2;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.font = fontCss(fs); x.textAlign = "center"; x.textBaseline = "middle";
+  const seed = S.gSeed | 0, cl = Math.max(0.5, S.gCluster), sharp = 1 + S.gClump * 1.4;
+  const cellTone = (cx, cy) => {   // mean of a 3 x 3 sample over the cell
+    let s = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const px = clamp(Math.round(cx + i * cw * 0.3), 0, W - 1), py = clamp(Math.round(cy + j * chh * 0.3), 0, H - 1);
+      s += T[py * W + px];
+    }
+    return s / 9;
+  };
+  let n = 0;
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const cx = ox + q * cw, cy = oy + r * chh;
+    const t = cellTone(cx, cy);
+    let v, a;
+    if (full) { v = clamp(t * S.gGain, 0, 1); a = S.gOpacity; }
+    else {
+      if (t < S.gLo || t > S.gHi) continue;
+      const w = (1 - S.gClump) * hash(q, r, seed) + S.gClump * vnoise(q / cl, r / cl, seed + 11);
+      if (clamp((w - 0.5) * sharp + 0.5, 0, 1) < 1 - S.gDensity) continue;
+      v = S.gToneMode === "fixed" ? S.gTone : clamp(t + (t < 0.5 ? 1 : -1) * S.gTone * 0.7, 0, 1);
+      a = S.gOpacity;
+    }
+    const ch = ramp ? ramp[clamp(Math.round((full ? v : t) * (ramp.length - 1)), 0, ramp.length - 1)] : chars[(hash(q, r, seed + 3) * chars.length) | 0];
+    const g = Math.round(v * 255);
+    x.globalAlpha = a; x.fillStyle = `rgb(${g},${g},${g})`;
+    x.fillText(ch, cx, cy);
+    n++;
+  }
+  Object.assign(cache, { k3: k, G: x.getImageData(0, 0, W, H).data, glyphs: n });
+}
+
+let grainTab = null;
+function stage4(W, H, out) {
+  const T = cache.T, G = cache.G, full = !!G && S.gMode === "full";
+  const P = Math.max(1.2, (S.pitch / 100) * W), phi = S.phase * P;
+  const fragPx = (S.frag / 100) * W, bh = fragPx >= 1.5 ? Math.round(fragPx) : 1;
+  const nb = Math.ceil(H / bh), nL = Math.ceil((W + phi) / P) + 2, N = W * H;
+  // base tone: the picture, or in full Devanagari mode a ground with a trace of it
+  let base = T;
+  if (full) { base = new Float32Array(N); const gb = S.gBg, gg = S.gGround; for (let i = 0; i < N; i++) base[i] = gb + (T[i] - gb) * gg; }
+  // tone held over a block of rows (the stepped, pixel-level edges)
+  let CB = base;
+  if (bh > 1) {
+    CB = new Float32Array(nb * W);
+    for (let j = 0; j < nb; j++) {
+      const y0 = j * bh, y1 = Math.min(H, y0 + bh), n = y1 - y0;
+      for (let y = y0; y < y1; y++) { const o = y * W; for (let x = 0; x < W; x++) CB[j * W + x] += base[o + x]; }
+      for (let x = 0; x < W; x++) CB[j * W + x] /= n;
+    }
+  }
+  // tone held across each line
+  const perLine = S.sample === "line", rowsCB = bh > 1 ? nb : H;
+  let LT = null;
+  if (perLine) {
+    LT = new Float32Array(rowsCB * nL);
+    for (let li = 0; li < nL; li++) {
+      let x0 = Math.ceil(li * P - phi - 0.5), x1 = Math.ceil((li + 1) * P - phi - 0.5);
+      x0 = clamp(x0, 0, W - 1); x1 = clamp(x1, x0 + 1, W);
+      const n = x1 - x0;
+      for (let j = 0; j < rowsCB; j++) {
+        let s = 0; const o = j * W;
+        for (let x = x0; x < x1; x++) s += CB[o + x];
+        LT[j * nL + li] = s / n;
+      }
+    }
+  }
+  // Two line models.
+  //  shade (the site and the references): each line's brightness follows the tone, out = t * (1 + depth * profile),
+  //    so crests are grey in the shadows and white in the light, and the gaps stay dark throughout.
+  //  screen (print): a line screen, light where a cosine clears a threshold set by the tone, so a line's
+  //    width follows the picture. Depth blends the tone into the screen.
+  // The edge slider squares the profile off, from a soft cosine to crisp stripes.
+  const shade = S.model === "shade";
+  const LN = 1024, prof = new Float32Array(LN), hard = shade ? 1 + S.shape * 6 : 0.5 + S.shape * 9.5;
+  for (let i = 0; i < LN; i++) { const c = Math.cos((2 * Math.PI * i) / LN); prof[i] = shade ? clamp(c * hard, -1, 1) : c; }
+  const amp = new Float32Array(nL), off = new Float32Array(nL);
+  for (let i = 0; i < nL; i++) { amp[i] = clamp(S.depth * (1 + S.vary * 0.6 * (hash(i, 1, 99) - 0.5)), 0, 1); off[i] = S.vary * 0.1 * (hash(i, 2, 99) - 0.5); }
+  if (!grainTab) { grainTab = new Float32Array(65536); for (let i = 0; i < 65536; i++) grainTab[i] = hash(i & 255, i >> 8, 5) - 0.5; }
+  const SS = 4, pS = S.protS, pH = S.protH, emb = S.gEmbed, gr = S.grain, ink = S.ink, span = S.paper - S.ink;
+  const q = S.steps >= 256 ? 0 : S.steps - 1;
+  const vig = S.vig, vs = S.vigSize, vt = S.vigTone, rad = Math.min(W, H) / 2;
+  const xs = new Float32Array(SS * W), xl = new Int32Array(SS * W), xp = new Int32Array(SS * W);
+  for (let x = 0; x < W; x++) for (let k = 0; k < SS; k++) {
+    const u = (x + (k + 0.5) / SS + phi) / P, li = Math.floor(u);
+    xl[x * SS + k] = li; xp[x * SS + k] = ((u - li) * LN) | 0; xs[x * SS + k] = u;
+  }
+  for (let y = 0; y < H; y++) {
+    const jb = bh > 1 ? (y / bh) | 0 : y, rowL = jb * nL, rowC = jb * W, dy = (y + 0.5 - H / 2) / rad;
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let gv = 0, ga = 0;
+      if (G) { ga = G[i * 4 + 3] / 255; gv = G[i * 4] / 255; }
+      const ge = ga * emb;
+      const tp = perLine ? 0 : CB[rowC + x];
+      let acc = 0;
+      for (let k = 0; k < SS; k++) {
+        const li = xl[x * SS + k];
+        let t = (perLine ? LT[rowL + li] : tp) + off[li];
+        if (ge > 0) t += (gv - t) * ge;
+        let A = amp[li];
+        if (pS > 0) A *= 1 - pS * (1 - smooth(0, 0.3, t));
+        if (pH > 0) A *= 1 - pH * smooth(0.7, 1, t);
+        let o;
+        if (shade) o = t * (1 + A * prof[xp[x * SS + k]]);
+        else { let sc = 0.5 + (prof[xp[x * SS + k]] + 2 * t - 1) * hard; sc = sc < 0 ? 0 : sc > 1 ? 1 : sc; o = t + A * (sc - t); }
+        acc += o < 0 ? 0 : o > 1 ? 1 : o;
+      }
+      let o = acc / SS;
+      if (ga > 0 && emb < 1) o += (gv - o) * ga * (1 - emb);
+      if (gr > 0) o += gr * grainTab[((y & 255) << 8) | (x & 255)];
+      if (vig > 0) { const dx = (x + 0.5 - W / 2) / rad, r = Math.sqrt(dx * dx + dy * dy); o += (vt - o) * vig * smooth(vs, vs + 0.55, r); }
+      o = o < 0 ? 0 : o > 1 ? 1 : o;
+      if (q) o = Math.round(o * q) / q;
+      const v = (ink + span * o) * 255, j = i * 4;
+      out[j] = out[j + 1] = out[j + 2] = v; out[j + 3] = 255;
+    }
+  }
+}
+
+// ---- rendering: a quick draft while dragging, the full size once you let go
+const view = $("#view"), cmp = $("#cmp"), wrap = $("#wrap"), stageEl = $("#stage");
+const outC = document.createElement("canvas");   // the render, at its real size (what gets exported)
+let shown = "", lastPix = null;
+// exact area average, so fine stripes shrink to the grey they really make instead of beating into moiré
+function spans(n, tn) {
+  const s = n / tn, out = [];
+  for (let t = 0; t < tn; t++) {
+    const a = t * s, b = a + s, w = [];
+    for (let i = Math.floor(a); i < Math.min(n, Math.ceil(b)); i++) { const ov = Math.min(b, i + 1) - Math.max(a, i); if (ov > 1e-6) w.push(i, ov / s); }
+    out.push(w);
+  }
+  return out;
+}
+function areaDown(img, tw, th) {
+  const W = img.width, H = img.height, d = img.data, hx = spans(W, tw), hy = spans(H, th);
+  const mid = new Float32Array(tw * H), res = new ImageData(tw, th), o = res.data;
+  for (let y = 0; y < H; y++) for (let t = 0; t < tw; t++) {
+    const w = hx[t]; let s = 0;
+    for (let k = 0; k < w.length; k += 2) s += d[(y * W + w[k]) * 4] * w[k + 1];
+    mid[y * tw + t] = s;
+  }
+  for (let t = 0; t < th; t++) {
+    const w = hy[t];
+    for (let x = 0; x < tw; x++) {
+      let s = 0;
+      for (let k = 0; k < w.length; k += 2) s += mid[w[k] * tw + x] * w[k + 1];
+      const j = (t * tw + x) * 4; o[j] = o[j + 1] = o[j + 2] = s; o[j + 3] = 255;
+    }
+  }
+  return res;
+}
+let renderSeq = 0, last = { key: "", scale: 0 }, busy = false, wantDraft = null, fullTimer = 0;
+const fullKey = () => JSON.stringify(S) + "|" + (IMG ? IMG.id : 0);
+function draftScale() { const [W, H] = outSize(); return Math.min(1, 1100 / Math.max(W, H)); }
+async function render(scale) {
+  if (!IMG) return;
+  const [W, H] = outSize(scale);
+  const t0 = performance.now();
+  stage1(W, H); stage2(W, H); await stage3(W, H);
+  const id = new ImageData(W, H);
+  stage4(W, H, id.data);
+  if (outC.width !== W || outC.height !== H) { outC.width = W; outC.height = H; }
+  outC.getContext("2d").putImageData(id, 0, 0);
+  lastPix = id;
+  shown = "";
+  last = { key: fullKey(), scale };
+  const ms = Math.round(performance.now() - t0), [FW, FH] = outSize();
+  $("#stat").innerHTML = `<b>${FW} × ${FH}</b> · ${scale < 1 ? "draft" : ms + " ms"}${S.gOn ? ` · ${cache.glyphs} glyphs` : ""}`;
+  layout();
+}
+async function pump() {
+  if (busy) return;
+  busy = true;
+  while (wantDraft !== null) {
+    const d = wantDraft; wantDraft = null;
+    await render(d ? draftScale() : 1);
+    await new Promise(requestAnimationFrame);
+  }
+  busy = false;
+}
+function update(draft) {
+  if (!IMG) return;
+  save();
+  clearTimeout(fullTimer);
+  const d = draft && draftScale() < 1;
+  wantDraft = d;
+  pump();
+  if (d) fullTimer = setTimeout(() => { wantDraft = false; pump(); }, 260);
+}
+
+// ---- viewer: fit, 1:1 on screen pixels, 2:1; drag to pan when it's bigger than the stage
+let zoom = "fit", pan = { x: 0, y: 0 };
+function layout() {
+  if (!IMG) return;
+  const [W, H] = outSize(), r = stageEl.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  const k = zoom === "fit" ? Math.min((r.width - 64) / W, (r.height - 96) / H) : (+zoom) / dpr;
+  const w = W * k, h = H * k;
+  const bx = Math.max(0, (w - r.width) / 2 + 24), by = Math.max(0, (h - r.height) / 2 + 24);
+  pan.x = clamp(pan.x, -bx, bx); pan.y = clamp(pan.y, -by, by);
+  wrap.style.width = w + "px"; wrap.style.height = h + "px";
+  present(w, h, dpr);
+  wrap.style.transform = `translate(${Math.round((r.width - w) / 2 + pan.x)}px, ${Math.round((r.height - h) / 2 + pan.y)}px)`;
+  wrap.classList.toggle("px", zoom !== "fit");
+  stageEl.classList.toggle("pan", bx > 0 || by > 0);
+}
+// Fit draws the render down to the screen's own pixels with a high-quality filter (a browser's quick
+// scale of fine stripes makes moiré that isn't in the file); 1:1 and 2:1 show the real pixels.
+function present(w, h, dpr) {
+  const fit = zoom === "fit";
+  const tw = fit ? Math.max(1, Math.round(w * dpr)) : outC.width, th = fit ? Math.max(1, Math.round(h * dpr)) : outC.height;
+  const key = [tw, th, outC.width, outC.height, last.scale, zoom].join();
+  if (shown === key) return;
+  shown = key;
+  if (view.width !== tw || view.height !== th) { view.width = tw; view.height = th; }
+  const x = view.getContext("2d");
+  if (fit && lastPix && tw < outC.width) { x.putImageData(areaDown(lastPix, tw, th), 0, 0); return; }
+  x.imageSmoothingEnabled = fit; x.imageSmoothingQuality = "high";
+  x.drawImage(outC, 0, 0, tw, th);
+}
+addEventListener("resize", layout);
+$("#hud").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-z]"); if (!b) return;
+  zoom = b.dataset.z; pan = { x: 0, y: 0 };
+  $("#hud").querySelectorAll("[data-z]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  layout();
+});
+let drag = null;
+stageEl.addEventListener("pointerdown", (e) => {
+  if (!stageEl.classList.contains("pan") || e.target.closest(".hud")) return;
+  drag = { x: e.clientX - pan.x, y: e.clientY - pan.y }; stageEl.classList.add("drag"); stageEl.setPointerCapture(e.pointerId);
+});
+stageEl.addEventListener("pointermove", (e) => { if (drag) { pan.x = e.clientX - drag.x; pan.y = e.clientY - drag.y; layout(); } });
+stageEl.addEventListener("pointerup", () => { drag = null; stageEl.classList.remove("drag"); });
+// compare with the original
+function showOriginal(on) {
+  if (!IMG) return;
+  if (on && cache.src) { cmp.width = cache.src.width; cmp.height = cache.src.height; cmp.getContext("2d").drawImage(cache.src, 0, 0); }
+  wrap.classList.toggle("cmp", on);
+  $("#cmpBtn").setAttribute("aria-pressed", on);
+}
+const cmpBtn = $("#cmpBtn");
+cmpBtn.addEventListener("pointerdown", () => showOriginal(true));
+["pointerup", "pointerleave"].forEach((ev) => cmpBtn.addEventListener(ev, () => showOriginal(false)));
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input[type=text], input[type=number]")) return;
+  if ((e.key === "c" || e.key === "C") && !e.metaKey && !e.ctrlKey && !e.repeat) showOriginal(true);
+  if ((e.metaKey || e.ctrlKey) && e.key === "o") { e.preventDefault(); $("#pick").click(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); exportImage(); }
+});
+addEventListener("keyup", (e) => { if (e.key === "c" || e.key === "C") showOriginal(false); });
+
+// ---- loading: drop, paste, open, or the sample
+async function loadFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const url = URL.createObjectURL(file);
+  await loadURL(url, file.name.replace(/\.[^.]+$/, ""));
+}
+async function loadURL(url, name) {
+  const el = new Image();
+  el.src = url;
+  try { await el.decode(); } catch { $("#file").innerHTML = `<i>Couldn't read that image (HEIC opens in Safari only; try a JPG or PNG)</i>`; return; }
+  IMG = { el, name, w: el.naturalWidth, h: el.naturalHeight, id: ++imgSeq };
+  $("#empty").hidden = true; wrap.hidden = false; $("#hud").hidden = false; $("#stat").hidden = false; $("#export").disabled = false;
+  $("#file").innerHTML = `<em>${name.replace(/[<>&]/g, "")}</em><i>${IMG.w} × ${IMG.h}</i>`;
+  pan = { x: 0, y: 0 };
+  sync();
+  update(true);
+}
+$("#pick").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
+$("#open").onclick = $("#open2").onclick = () => $("#pick").click();
+$("#sample").onclick = () => window.ASSETS && loadURL(ASSETS.sample, "chola-temple-town");
+addEventListener("paste", (e) => {
+  const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (it) { e.preventDefault(); loadFile(it.getAsFile()); }
+});
+let dragDepth = 0;
+addEventListener("dragenter", (e) => { if ([...e.dataTransfer.types].includes("Files")) { dragDepth++; stageEl.classList.add("over"); } });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; stageEl.classList.remove("over"); } });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => { e.preventDefault(); dragDepth = 0; stageEl.classList.remove("over"); loadFile(e.dataTransfer.files[0]); });
+
+// ---- export: always rendered at full size
+async function exportImage() {
+  if (!IMG) return;
+  const btn = $("#export"); btn.disabled = true; btn.textContent = "Rendering";
+  try {
+    if (last.key !== fullKey() || last.scale !== 1) { clearTimeout(fullTimer); wantDraft = null; while (busy) await new Promise(requestAnimationFrame); await render(1); }
+    const type = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" }[S.fmt];
+    const blob = await new Promise((r) => outC.toBlob(r, type, S.quality));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${IMG.name}-raster-${outC.width}x${outC.height}.${S.fmt === "jpeg" ? "jpg" : S.fmt}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } finally { btn.disabled = false; btn.textContent = "Export"; }
+}
+$("#export").onclick = exportImage;
+
+// ---- the panel
+const px = (pct) => (IMG ? ((pct / 100) * S.width).toFixed(1) + "px" : pct.toFixed(2) + "%");
+const f2 = (v) => (+v).toFixed(2), sgn = (v) => (v > 0 ? "+" : "") + (+v).toFixed(2), pc = (v) => Math.round(v * 100) + "%";
+const hex = (v) => "#" + Math.round(v * 255).toString(16).padStart(2, "0").repeat(3).toUpperCase();
+const PAL = [0, 0x24, 0x3f, 0x75, 0xa5, 0xd0, 0xe5, 0xfa].map((v) => v / 255);   // the reference's greys + the site white
+const glyph = (s) => S.gOn, scatter = (s) => S.gOn && S.gMode === "scatter", fullM = (s) => S.gOn && S.gMode === "full";
+const UI = [
+  { sec: "Look", items: [
+    { k: "preset", type: "seg", grid: true, opts: [["site", "Site"], ["dark", "Dark, dense"], ["light", "Light, lined"], ["ascii", "Devanagari"]] },
+  ] },
+  { sec: "Frame", items: [
+    { k: "aspect", type: "seg", label: "Crop", opts: [["orig", "Original"], ["1:1", "1:1"], ["4:5", "4:5"], ["16:9", "16:9"], ["3:2", "3:2"]] },
+    { k: "width", type: "num", label: "Width", min: 256, max: 6000, chips: [1080, 1600, 2048, 3000] },
+    { k: "fx", type: "range", label: "Crop across", min: 0, max: 1, step: 0.01, fmt: pc, show: () => S.aspect !== "orig" },
+    { k: "fy", type: "range", label: "Crop down", min: 0, max: 1, step: 0.01, fmt: pc, show: () => S.aspect !== "orig" },
+  ] },
+  { sec: "Tone", items: [
+    { k: "bright", type: "range", label: "Brightness", min: -1, max: 1, step: 0.01, fmt: sgn },
+    { k: "contrast", type: "range", label: "Contrast", min: -1, max: 1, step: 0.01, fmt: sgn },
+    { k: "gamma", type: "range", label: "Midtones (darker →)", min: 0.4, max: 2.5, step: 0.01, fmt: f2 },
+    { k: "black", type: "range", label: "Black point", min: 0, max: 0.5, step: 0.005, fmt: f2 },
+    { k: "white", type: "range", label: "White point", min: 0.5, max: 1, step: 0.005, fmt: f2 },
+    { k: "clarity", type: "range", label: "Clarity", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "invert", type: "tog", label: "Invert" },
+  ] },
+  { sec: "Raster", items: [
+    { k: "pitch", type: "range", label: "Line spacing", min: 0.15, max: 2, step: 0.005, fmt: px },
+    { k: "model", type: "seg", label: "Lines carry the tone by", opts: [["shade", "Brightness · site"], ["screen", "Width · print"]] },
+    { k: "depth", type: "range", label: "Line depth", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "shape", type: "range", label: "Line edge (soft → hard)", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "sample", type: "seg", label: "Tone sampled", opts: [["line", "Per line"], ["pixel", "Per pixel"]] },
+    { k: "frag", type: "range", label: "Fragments (row blocks)", min: 0, max: 1.5, step: 0.01, fmt: (v) => ((v / 100) * S.width < 1.5 ? "off" : px(v)) },
+    { k: "vary", type: "range", label: "Line variation", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "protS", type: "range", label: "Keep shadows solid", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "protH", type: "range", label: "Keep highlights clean", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "phase", type: "range", label: "Line offset", min: 0, max: 1, step: 0.01, fmt: f2 },
+  ] },
+  { sec: "Finish", items: [
+    { k: "ink", type: "range", label: "Ink (darkest)", min: 0, max: 0.5, step: 0.005, fmt: hex, sw: PAL.slice(0, 4) },
+    { k: "paper", type: "range", label: "Paper (lightest)", min: 0.5, max: 1, step: 0.005, fmt: hex, sw: PAL.slice(4).concat([1]) },
+    { k: "steps", type: "range", label: "Grey steps", min: 2, max: 256, step: 1, fmt: (v) => (v >= 256 ? "all" : v) },
+    { k: "grain", type: "range", label: "Grain", min: 0, max: 0.3, step: 0.005, fmt: f2 },
+    { k: "vig", type: "range", label: "Vignette", min: 0, max: 1, step: 0.01, fmt: f2 },
+    { k: "vigSize", type: "range", label: "Vignette starts at", min: 0, max: 1.4, step: 0.01, fmt: f2, show: () => S.vig > 0 },
+    { k: "vigTone", type: "range", label: "Vignette tone", min: 0, max: 1, step: 0.01, fmt: hex, show: () => S.vig > 0 },
+  ] },
+  { sec: "Devanagari", tog: "gOn", items: [
+    { k: "gMode", type: "seg", label: "Mode", opts: [["scatter", "Scatter (site)"], ["full", "Full image"]], show: glyph },
+    { k: "gSet", type: "seg", grid: true, label: "Letters", opts: [["vowels", "Vowels · site"], ["varna", "Varnamala"], ["consonants", "Consonants"], ["numerals", "Numerals"], ["custom", "Your own"]], show: glyph },
+    { k: "gCustom", type: "txt", label: "Your letters", hint: "Each letter or cluster is one glyph; spaces are ignored.", show: () => S.gOn && S.gSet === "custom" },
+    { k: "gFont", type: "seg", grid: true, label: "Typeface", opts: [["Kohinoor Devanagari", "Kohinoor · site"], ["Noto Sans Devanagari", "Noto Sans"], ["Mukta", "Mukta"], ["Tiro Devanagari Hindi", "Tiro (serif)"]], show: glyph },
+    { k: "gWeight", type: "range", label: "Weight", min: 100, max: 900, step: 100, fmt: (v) => v, show: glyph },
+    { k: "gSize", type: "range", label: "Size", min: 0.3, max: 6, step: 0.01, fmt: px, show: glyph },
+    { k: "gSpX", type: "range", label: "Spacing across", min: 0.7, max: 4, step: 0.01, fmt: (v) => f2(v) + "×", show: glyph },
+    { k: "gSpY", type: "range", label: "Spacing down", min: 0.7, max: 4, step: 0.01, fmt: (v) => f2(v) + "×", show: glyph },
+    { k: "gDensity", type: "range", label: "Amount", min: 0, max: 1, step: 0.01, fmt: pc, show: scatter },
+    { k: "gClump", type: "range", label: "Clustering", min: 0, max: 1, step: 0.01, fmt: f2, show: scatter },
+    { k: "gCluster", type: "range", label: "Cluster size", min: 1, max: 20, step: 0.1, fmt: (v) => (+v).toFixed(1) + " cells", show: scatter },
+    { k: "gLo", type: "range", label: "Only on tones from", min: 0, max: 1, step: 0.01, fmt: f2, show: scatter },
+    { k: "gHi", type: "range", label: "… up to", min: 0, max: 1, step: 0.01, fmt: f2, show: scatter },
+    { k: "gToneMode", type: "seg", label: "Letter tone", opts: [["fixed", "Fixed grey"], ["relative", "Against the ground"]], show: scatter },
+    { k: "gTone", type: "range", label: "Letter grey", min: 0, max: 1, step: 0.01, fmt: (v) => (S.gToneMode === "fixed" ? hex(v) : f2(v)), show: scatter },
+    { k: "gGain", type: "range", label: "Letter brightness", min: 0.3, max: 2.5, step: 0.01, fmt: f2, show: fullM },
+    { k: "gBg", type: "range", label: "Ground", min: 0, max: 0.6, step: 0.005, fmt: hex, show: fullM },
+    { k: "gGround", type: "range", label: "Picture under letters", min: 0, max: 1, step: 0.01, fmt: f2, show: fullM },
+    { k: "gOpacity", type: "range", label: "Opacity", min: 0, max: 1, step: 0.01, fmt: pc, show: glyph },
+    { k: "gEmbed", type: "range", label: "Through the lines (on top → embedded)", min: 0, max: 1, step: 0.01, fmt: f2, show: glyph },
+    { k: "gPick", type: "seg", label: "Letter choice", opts: [["random", "Random"], ["tone", "By tone (ink)"]], show: glyph },
+    { k: "gSeed", type: "num", label: "Shuffle", min: 0, max: 99999, shuffle: true, show: glyph },
+  ] },
+  { sec: "Export", items: [
+    { k: "fmt", type: "seg", label: "Format", opts: [["png", "PNG"], ["jpeg", "JPG"], ["webp", "WebP"]] },
+    { k: "quality", type: "range", label: "Quality", min: 0.5, max: 1, step: 0.01, fmt: pc, show: () => S.fmt !== "png" },
+  ] },
+];
+
+const ctls = [];   // { spec, el, set() }
+const shut = (() => { try { return JSON.parse(localStorage.getItem("bt-raster-shut") || "{}"); } catch { return {}; } })();
+function build() {
+  const panel = $("#panel");
+  UI.forEach((sec, si) => {
+    const s = document.createElement("section"); s.className = "sec" + (shut[sec.sec] ? " shut" : "");
+    s.innerHTML = `<h2><span class="n">0${si + 1}</span><span class="t">${sec.sec}</span>${sec.tog ? "" : '<span class="c">▾</span>'}</h2><div class="body"></div>`;
+    const h2 = s.firstElementChild, body = s.lastElementChild;
+    if (sec.tog) {
+      const t = makeTog({ k: sec.tog, label: "" }); t.el.classList.add("sw"); h2.append(t.el); ctls.push(t);
+      h2.addEventListener("click", (e) => { if (!e.target.closest(".tog")) t.el.click(); });
+    } else {
+      h2.addEventListener("click", () => { s.classList.toggle("shut"); shut[sec.sec] = s.classList.contains("shut"); try { localStorage.setItem("bt-raster-shut", JSON.stringify(shut)); } catch {} });
+    }
+    for (const sp of sec.items) {
+      const c = { range: makeRange, seg: makeSeg, tog: makeTog, num: makeNum, txt: makeTxt }[sp.type](sp);
+      c.el.classList.add("ctl"); body.append(c.el); ctls.push(c);
+    }
+    panel.append(s);
+  });
+  const foot = document.createElement("div"); foot.className = "foot";
+  foot.innerHTML = `Drop, paste (<kbd>⌘V</kbd>) or open (<kbd>⌘O</kbd>) an image. Hold <kbd>C</kbd> to see the original; <kbd>⌘S</kbd> exports. Double-click a slider's name to reset it to the look's value. View at 1:1 to judge the lines: a scaled-down view can show moiré that isn't in the file.`;
+  panel.append(foot);
+}
+function set(k, v, draft) {
+  S[k] = v;
+  if (k === "preset") { const keep = Object.fromEntries(KEEP.map((q) => [q, S[q]])); S = { ...presetValues(v), ...keep, preset: v }; }
+  sync();
+  update(draft);
+}
+function sync() { for (const c of ctls) c.set(); }
+function makeRange(sp) {
+  const el = document.createElement("div"); el.className = "rng";
+  el.innerHTML = `<div class="hd"><label>${sp.label}</label><output></output></div><input type="range" min="${sp.min}" max="${sp.max}" step="${sp.step}" aria-label="${sp.label}">`;
+  const inp = $("input", el), out = $("output", el);
+  let sws = null;
+  if (sp.sw) {
+    sws = document.createElement("div"); sws.className = "sws";
+    sws.innerHTML = sp.sw.map((v) => `<button style="background:${hex(v)}" data-v="${v}" title="${hex(v)}"></button>`).join("");
+    sws.onclick = (e) => { const b = e.target.closest("button"); if (b) set(sp.k, +b.dataset.v, false); };
+    el.append(sws);
+  }
+  inp.addEventListener("input", () => set(sp.k, +inp.value, true));
+  inp.addEventListener("change", () => set(sp.k, +inp.value, false));
+  $("label", el).addEventListener("dblclick", () => set(sp.k, presetValues(S.preset)[sp.k], false));
+  return { el, set() {
+    el.hidden = sp.show ? !sp.show(S) : false;
+    inp.value = S[sp.k]; out.textContent = sp.fmt ? sp.fmt(S[sp.k]) : S[sp.k];
+    inp.style.setProperty("--p", (((S[sp.k] - sp.min) / (sp.max - sp.min)) * 100).toFixed(2) + "%");
+    if (sws) sws.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", Math.abs(+b.dataset.v - S[sp.k]) < 0.003));
+  } };
+}
+function makeSeg(sp) {
+  const el = document.createElement("div"); el.className = "seg" + (sp.grid ? " grid" : "");
+  el.innerHTML = (sp.label ? `<span>${sp.label}</span>` : "") + `<div class="opts">${sp.opts.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join("")}</div>`;
+  el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) set(sp.k, b.dataset.v, false); });
+  return { el, set() {
+    el.hidden = sp.show ? !sp.show(S) : false;
+    el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === String(S[sp.k])));
+  } };
+}
+function makeTog(sp) {
+  const el = document.createElement("div"); el.className = "tog"; el.setAttribute("role", "switch"); el.tabIndex = 0;
+  el.innerHTML = `${sp.label ? `<span>${sp.label}</span>` : ""}<i></i>`;
+  const flip = () => set(sp.k, !S[sp.k], false);
+  el.addEventListener("click", flip);
+  el.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
+  return { el, set() { el.setAttribute("aria-checked", !!S[sp.k]); el.hidden = sp.show ? !sp.show(S) : false; } };
+}
+function makeNum(sp) {
+  const el = document.createElement("div"); el.className = "num";
+  const extra = sp.shuffle ? `<button data-a="shuffle">Shuffle</button>` : (sp.chips || []).map((v) => `<button data-v="${v}">${v}</button>`).join("") + `<button data-v="orig" title="The image's own width">Own</button>`;
+  el.innerHTML = `<div class="hd"><span>${sp.label}</span><span class="u">${sp.shuffle ? "seed" : "px"}</span></div><div class="box"><input type="number" min="${sp.min}" max="${sp.max}" aria-label="${sp.label}">${extra}</div>`;
+  const inp = $("input", el);
+  inp.addEventListener("change", () => set(sp.k, clamp(Math.round(+inp.value || 0), sp.min, sp.max), false));
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.a === "shuffle") set(sp.k, (Math.random() * 99999) | 0, false);
+    else if (b.dataset.v === "orig") { if (IMG) set(sp.k, clamp(Math.round(cropRect()[2]), sp.min, sp.max), false); }
+    else set(sp.k, +b.dataset.v, false);
+  });
+  return { el, set() {
+    el.hidden = sp.show ? !sp.show(S) : false;
+    if (document.activeElement !== inp) inp.value = S[sp.k];
+    el.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v !== "orig" && +b.dataset.v === S[sp.k]));
+    if (!sp.shuffle) { const H = IMG ? outSize()[1] : 0; $(".u", el).textContent = IMG ? `${S.width} × ${H} px` : "px"; }
+  } };
+}
+function makeTxt(sp) {
+  const el = document.createElement("label"); el.className = "txt";
+  el.innerHTML = `<span>${sp.label}</span><input type="text" spellcheck="false"><small>${sp.hint || ""}</small>`;
+  const inp = $("input", el);
+  inp.addEventListener("input", () => set(sp.k, inp.value, true));
+  inp.addEventListener("change", () => set(sp.k, inp.value, false));
+  return { el, set() { el.hidden = sp.show ? !sp.show(S) : false; if (document.activeElement !== inp) inp.value = S[sp.k]; } };
+}
+build();
+sync();
+// for headless checks
+window.__raster = { get S() { return S; }, set, render, exportImage, loadURL, cache, last: () => last, out: outC };
+</script>
+</body>
+</html>

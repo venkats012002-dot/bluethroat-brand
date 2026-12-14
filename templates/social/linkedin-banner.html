@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LinkedIn banner · Bluethroat Labs</title>
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="social.css">
+<!--
+  LinkedIn banner · 1584x396 · for linkedin.com/company/bluethroat-labs (and team members' profiles)
+  Safe area: the logo or profile photo covers the bottom-left (about x 0-480, y 200-396), and phones crop the
+  sides. So the copy block starts at x 560 and sits in the upper middle.
+  Copy: the hero line and the tagline, same as the X header, so the profiles match.
+  Start: node scripts/new.mjs linkedin-banner <dest-dir>   (never edit this file in place)
+  Export: node scripts/export.mjs <file>.html --png   (exact size; references/tooling.md)
+-->
+<style>
+  @page { size: 1584px 396px; margin: 0; }
+  body, .s { width: 1584px; height: 396px; overflow: hidden; }
+  .line { left: 560px; top: 108px; --fs: 88px; text-transform: capitalize; white-space: nowrap; }
+  .tag  { left: 562px; top: 228px; --fs: 20px; color: var(--bt-ink-body); }
+</style>
+</head>
+<body>
+<main class="s" data-size="1584x396" style="--i:24px">
+  <!-- EDIT: background raster. The site hero; its bright shrines sit left, behind the profile photo.
+       Never mirror an image with Devanagari letters in it (the letters would read backwards). -->
+  <div class="s-media s-media--frame" style="opacity:.42">
+    <img src="../../assets/images/temple-towers-dark.png" alt="" style="object-position:50% 62%">
+  </div>
+  <div class="s-r s-r--t"></div><div class="s-r s-r--b"></div><div class="s-r s-r--l"></div><div class="s-r s-r--r"></div>
+
+  <!-- EDIT: copy -->
+  <h1 class="s-display line">Assumptions kill systems</h1>
+  <p class="s-text tag">Domain-specific AI security agents for complex protocol architectures</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reveries cover · Bluethroat Labs</title>
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="social.css">
+<!--
+  Reveries cover · 1280x687 · the article cover in Sanity; also its og:image
+  Layout (the designer's): white bird top-left, partner logo top-right, serif title bottom-left. The image is
+  full bleed with no rules: the site frames it, and it is shown as small as 213x120 in the index.
+  The image: a monochrome old Indian court or fort scene that tells the bug as a visual analogy (seals,
+  gatekeepers, couriers), run through scripts/raster.py. Its bottom-left third stays dark for the title.
+  See references/imagery.md "Reveries covers". Until the scene exists, a curated raster stands in.
+  Copy: "#N/M: " then the title, up to about 40 characters (two lines at 72px).
+  Start: node scripts/new.mjs reveries-cover <dest-dir>   (never edit this file in place)
+  Export: node scripts/export.mjs <file>.html --png   (exact size; references/tooling.md)
+-->
+<style>
+  @page { size: 1280px 687px; margin: 0; }
+  body, .s { width: 1280px; height: 687px; overflow: hidden; }
+  .title { left: 56px; bottom: 50px; width: 760px; --fs: 72px; line-height: 1.06; }
+  .partner { right: 56px; top: 56px; }
+</style>
+</head>
+<body>
+<main class="s" data-size="1280x687">
+  <!-- EDIT: the cover scene (rastered with scripts/raster.py). Curated stand-in: the courtyard, dark at the
+       bottom-left where the title sits, as the cover brief asks. -->
+  <div class="s-media s-media--bleed"><img src="../../assets/images/courtyard-dark.png" alt="" style="object-position:50% 30%"></div>
+
+  <!-- the bird, white, top-left -->
+  <svg class="s-logo" viewBox="0 0 32 32" role="img" aria-label="Bluethroat Labs"
+       style="left:56px; top:56px; width:48px; height:48px"><path d="M12.954 24.635V18.394C12.954 17.842 12.194 17.691 11.984 18.202L6.266 31.3C6.047 31.834 6.75 32.258 7.119 31.815L12.837 24.958C12.913 24.867 12.954 24.753 12.954 24.635Z"/><path d="M24.918 12.56L14.452 23.507C14.138 23.835 13.584 23.613 13.584 23.158V3.934C13.584 3.606 13.87 3.401 14.147 3.432C14.389 3.458 14.56 3.674 14.751 3.825L24.643 11.648C24.834 11.8 25.057 11.966 25.058 12.21C25.058 12.336 25.012 12.462 24.918 12.56Z"/><path d="M0.08 0.233C0.259 -0.052 0.67 0.04 0.997 0.119L11.958 2.775C12.285 2.855 12.695 2.844 12.876 3.128C12.925 3.206 12.954 3.299 12.954 3.399V16.725C12.954 16.982 12.774 17.168 12.56 17.217C12.255 17.287 12.026 16.978 11.84 16.726L0.455 1.265C0.269 1.012 -0.025 0.777 0.002 0.465C0.009 0.383 0.036 0.303 0.08 0.233Z"/><path d="M26.862 2.585L26.148 11.086C26.1 11.366 25.849 11.525 25.605 11.503C25.355 11.481 25.177 11.26 24.979 11.105L18.356 5.935C18.158 5.781 17.925 5.609 17.93 5.359C17.934 5.146 18.072 4.942 18.304 4.88L26.236 2.013C26.591 1.918 26.925 2.223 26.862 2.585Z"/><path d="M27.178 6.64L27.494 2.556C27.537 2.307 27.745 2.151 27.966 2.139C28.224 2.126 28.434 2.331 28.655 2.463L31.455 4.134C31.676 4.266 31.937 4.412 31.957 4.669C31.964 4.756 31.948 4.845 31.912 4.924C31.793 5.182 31.473 5.261 31.223 5.395L28.194 7.01C27.944 7.143 27.649 7.306 27.409 7.156C27.244 7.053 27.14 6.857 27.178 6.64Z"/></svg>
+
+  <!-- EDIT: the partner's logo, white SVG, 40px tall, top-right. Delete it for a confidential finding. -->
+  <div class="s-partner partner">Example Protocol</div>
+
+  <!-- EDIT: title -->
+  <h1 class="s-display title">#2/6: The seal nobody checked</h1>
+</main>
+</body>
+</html>

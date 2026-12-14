@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>X header · Bluethroat Labs</title>
+<link rel="stylesheet" href="../../assets/css/tokens.css">
+<link rel="stylesheet" href="social.css">
+<!--
+  X / Twitter header · 1500x500 · for x.com/bluethroat_labs
+  Safe area: the profile picture covers the bottom-left (about x 0-420, y 330-500 on desktop) and phones crop
+  about 60px off the top and bottom. So the copy sits centred, in the middle band (y 140-360).
+  Copy: the hero line plus the tagline. Nothing else: the profile already shows the name, bio and link.
+  Start: node scripts/new.mjs x-header <dest-dir>   (never edit this file in place)
+  Export: node scripts/export.mjs <file>.html --png   (exact size; references/tooling.md)
+-->
+<style>
+  @page { size: 1500px 500px; margin: 0; }
+  body, .s { width: 1500px; height: 500px; overflow: hidden; }
+  .line { left: 0; right: 0; top: 150px; text-align: center; --fs: 104px; text-transform: capitalize; }
+  .tag  { left: 0; right: 0; top: 298px; text-align: center; --fs: 22px; color: var(--bt-ink-body); }
+</style>
+</head>
+<body>
+<main class="s" data-size="1500x500" style="--i:24px">
+  <!-- EDIT: background raster. The elephant frieze is the site's own strip and footer image. -->
+  <div class="s-media s-media--frame" style="opacity:.5">
+    <img src="../../assets/images/frieze-elephants-dark.png" alt="" style="object-position:50% 55%">
+  </div>
+  <div class="s-r s-r--t"></div><div class="s-r s-r--b"></div><div class="s-r s-r--l"></div><div class="s-r s-r--r"></div>
+
+  <!-- EDIT: one approved line (the hero) and the tagline. Sentence case; CSS capitalises the display line. -->
+  <h1 class="s-display line">Assumptions kill systems</h1>
+  <p class="s-text tag">Domain-specific AI security agents for complex protocol architectures</p>
+</main>
+</body>
+</html>
